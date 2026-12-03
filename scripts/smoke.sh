@@ -71,18 +71,11 @@ type_text() { adb shell "input text '$(echo "$1" | sed "s/ /%s/g")'"; sleep 1; }
 # relaunch after process death below; a bare -n start makes that relaunch stack a fresh activity on top.
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.benchjot/.MainActivity
 sleep 8; alive; shot 1-landing
-# The landing's example note is read-only: shown, with no text field on screen.
+# The landing: the web's headline, and no text field on screen.
 landing="$(dump)"
-# The sample's title as the web wrote it (app/src/main/assets/sample/note.json), up to its first "?" (XML-safe).
-SAMPLE_TITLE="$(python3 -c "import json;print(json.load(open('app/src/main/assets/sample/note.json'))['note']['title'].split('?')[0])")"
-echo "$landing" | grep -qF "$SAMPLE_TITLE" || { echo "::error::landing preview note not shown"; exit 1; }
-if echo "$landing" | grep -q 'class="android.widget.EditText"'; then echo "::error::landing preview has an editable field"; exit 1; fi
-# Its outputs (table, figure, chart, bundled in the APK) open read-only in the viewer, and Back returns.
-seek "Open"; tap "Open"; waitfor "Back to note" 20; alive; shot 1b-example-output
-[ -n "$(find "Sample note")" ] || { echo "::error::sample output viewer is not tagged Sample note"; exit 1; }
-[ -n "$(find "Download")" ] || { echo "::error::example output viewer has no Download"; exit 1; }
-tap "Back to note"; waitfor "Open" 20; alive
-seek "Sign in"; tap "Sign in"; alive; shot 2-sign-in # below the example note on small screens
+echo "$landing" | grep -qF "Run the experiment." || { echo "::error::landing headline not shown"; exit 1; }
+if echo "$landing" | grep -q 'class="android.widget.EditText"'; then echo "::error::landing has an editable field"; exit 1; fi
+seek "Sign in"; tap "Sign in"; alive; shot 2-sign-in
 # Continue with Google: the button must hand over to Android's Credential Manager.
 # (A real Google account can't be used by automation, so the sign-in itself isn't completed here.)
 adb logcat -c
@@ -174,7 +167,7 @@ if [ -n "${BJ_USER:-}" ] && [ -n "${BJ_PASS:-}" ]; then
   tap "Search"; type_text "hypothesis"; sleep 3; waitfor "Smoke test note" 10; shot 11-search
   adb shell input keyevent 4; sleep 1
   tap "Settings"; waitfor "@${BJ_USER}" 10; shot 12-settings
-  tap "Sign out"; waitfor "$SAMPLE_TITLE" 20; seek "Start free"; alive; shot 13-signed-out # back on the landing; its buttons sit below the example note
+  tap "Sign out"; waitfor "Run the experiment." 20; seek "Start free"; alive; shot 13-signed-out # back on the landing
 fi
 # Only the app's own crashes fail the smoke (the uiautomator dump tool can NPE on a screen that is changing).
 adb logcat -d > smoke/logcat-smoke.txt

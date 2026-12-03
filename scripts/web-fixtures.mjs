@@ -91,6 +91,12 @@ sample.SAMPLE_OUTPUT_URLS.forEach((files, i) => {
   for (const [name, url] of Object.entries(files)) copyFileSync(join(web, "public", url), join(dir, name));
 });
 
+// The landing's screenshots: the web's phone captures (public/showcase/*-phone.webp), as its landing shows them.
+const showcaseAssets = resolve(import.meta.dirname, "../app/src/main/assets/showcase");
+rmSync(showcaseAssets, { recursive: true, force: true });
+mkdirSync(showcaseAssets, { recursive: true });
+for (const name of readdirSync(join(web, "public", "showcase")).filter((n) => n.endsWith("-phone.webp"))) copyFileSync(join(web, "public", "showcase", name), join(showcaseAssets, name));
+
 // List dates: the shared cases with the web's own answers (core listDateLocal must match)
 const { listDateLocal } = await load("src/lib/ui/format.ts");
 const { LIST_DATE_CASES } = await load("tests/fixtures/list-date.ts");

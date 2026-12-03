@@ -50,49 +50,8 @@ import app.benchjot.core.normalizeUsername
 import app.benchjot.data.Accounts
 import kotlinx.coroutines.launch
 
-// Signed-out screens, as the web's src/app/page.tsx (landing), login/page.tsx and
-// components/choose-username.tsx. Same words, same order.
-
-@Composable
-fun LandingScreen(sample: SampleNote, onSignUp: () -> Unit, onSignIn: () -> Unit, onOpenOutput: (cell: Int, output: Int) -> Unit) {
-    val uri = LocalUriHandler.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val files = remember(context, sample) { sample.cells.associate { it.id to sampleFiles(context, it) } }
-    val scroll = rememberRestoredScrollState("landing")
-    val minHeight = LocalConfiguration.current.screenHeightDp.dp
-    PageColumn(Modifier.fillMaxSize().verticalScroll(scroll), maxWidth = 440.dp) {
-        // Header: logo left, Sign in right (the web's landing header).
-        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Logo()
-            TextBtn("Sign in", onSignIn, strong = true)
-        }
-        Column(Modifier.fillMaxWidth().padding(bottom = 32.dp).heightIn(min = androidx.compose.ui.unit.max(minHeight - 200.dp, 560.dp)), verticalArrangement = Arrangement.Center) {
-            // The web's headline: the display serif, set plainly; its second line muted.
-            Text(
-                "Run the experiment.",
-                style = Type.h1.copy(fontSize = 42.sp, lineHeight = 1.04.em), color = t.fg,
-            )
-            Text(
-                "Keep what happened.",
-                style = Type.h1.copy(fontSize = 42.sp, lineHeight = 1.04.em), color = t.muted,
-            )
-            Text(
-                "Write what you expect, run your code on your phone or on a GPU, and keep every run, figure and result in one note. When you want help, the Assistant can write code, fix errors and find data.",
-                Modifier.padding(top = 16.dp), style = Type.body.copy(fontSize = 16.sp, lineHeight = 1.6.em), color = t.muted,
-            )
-            Gap(24.dp)
-            NotePreview(sample.note.title, sample.note.notes, sample.note.outcome, sample.cells, { files[it.id] }, onOpenOutput)
-            Gap(24.dp)
-            FilledBtn("Start free", onSignUp, Modifier.fillMaxWidth())
-            TextBtn("Sign in", onSignIn, Modifier.fillMaxWidth(), strong = true, center = true)
-            Text("No card. 50 AI requests and 10 GPU runs a day.", Modifier.fillMaxWidth().padding(top = 8.dp), style = Type.xs, color = t.faint, textAlign = TextAlign.Center)
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
-            TextBtn("Privacy", { uri.openUri(BuildConfig.WEB_URL + "/privacy") }, style = Type.xs)
-            TextBtn("Terms", { uri.openUri(BuildConfig.WEB_URL + "/terms") }, style = Type.xs)
-        }
-    }
-}
+// Signed-out screens, as the web's login/page.tsx and components/choose-username.tsx. Same words,
+// same order. The landing is Landing.kt.
 
 private const val UNCONFIRMED = "Confirm your email first. Open the link we sent you."
 private const val WRONG = "Wrong email, username or password."

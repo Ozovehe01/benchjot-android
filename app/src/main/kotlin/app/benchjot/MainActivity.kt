@@ -121,7 +121,7 @@ private fun SignedOut() {
     val sample = remember { loadSampleNote(context) }
     NavHost(nav, startDestination = "landing") {
         composable("landing") {
-            LandingScreen(sample, onSignUp = { nav.navigate("login?mode=signup") }, onSignIn = { nav.navigate("login") }, onOpenOutput = { cell, n -> nav.navigate("example/$cell/$n") })
+            LandingScreen(onSignUp = { nav.navigate("login?mode=signup") }, onSignIn = { nav.navigate("login") })
         }
         // The example note's outputs, read-only from the APK (the web's /example/{cell}/out/{n}).
         composable("example/{cell}/{n}", arguments = listOf(navArgument("cell") { type = NavType.IntType }, navArgument("n") { type = NavType.IntType })) {
