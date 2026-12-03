@@ -12,6 +12,10 @@ plugins {
 val config = Properties().apply { file("benchjot.properties").inputStream().use(::load) }
 fun cfg(key: String): String = requireNotNull(config.getProperty(key)) { "benchjot.properties is missing $key" }
 val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+// Android installs an update only over a lower versionCode. The repo moved to a new GitHub account and
+// its run numbers began again at 1, below the builds people installed before, so codes start at
+// 10,000 (versionName 0.2.<run>): every build from now on installs over any earlier one.
+val versionBase = 10_000
 
 android {
     namespace = "app.benchjot"
@@ -21,8 +25,8 @@ android {
         applicationId = "app.benchjot"
         minSdk = 26
         targetSdk = 35
-        versionCode = runNumber
-        versionName = "0.1.$runNumber"
+        versionCode = versionBase + runNumber
+        versionName = "0.2.$runNumber"
         buildConfigField("String", "SUPABASE_URL", "\"${cfg("supabaseUrl")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${cfg("supabaseAnonKey")}\"")
         buildConfigField("String", "WEB_URL", "\"${cfg("webUrl")}\"")

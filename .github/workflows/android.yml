@@ -305,7 +305,7 @@ jobs:
           cp apks/app-release-arm64-v8a.apk benchjot.apk
           cp apks/app-release-armeabi-v7a.apk benchjot-32bit.apk
           gh release create "$TAG" benchjot.apk benchjot-32bit.apk \
-            --title "Benchjot for Android 0.1.${GITHUB_RUN_NUMBER}" \
+            --title "Benchjot for Android 0.2.${GITHUB_RUN_NUMBER}" \
             --notes "Built from ${GITHUB_SHA::7}. benchjot.apk is for 64-bit phones (arm64-v8a: almost every Android phone of the last several years); benchjot-32bit.apk is for older 32-bit phones (armeabi-v7a). Each carries Python 3.13 with numpy, pandas, matplotlib, seaborn, scipy, scikit-learn, Pillow, Plotly, Altair and Bokeh for its own chip only; figures, tables and charts open on their own screen and download as PNG, JPG, WebP, SVG, PDF, CSV or JSON. Install it on your phone (allow installs from your browser or Files app). Signed with the repo's sideload key, so each build installs over the last." \
             --latest
       - name: The web's APK link reaches this release (benchjot.apk, full release, latest)
