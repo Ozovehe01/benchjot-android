@@ -293,11 +293,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Never go backwards: a late or re-run older build (a lower run number, so a lower versionCode
+      # phones can't install over the newer one) must not replace a newer release, nor delete it below.
+      - name: Is a newer build already published?
+        id: newer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' | sed -n 's/^build-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+          if [ -n "$newest" ] && [ "$newest" -ge "$GITHUB_RUN_NUMBER" ]; then
+            echo "::warning::build-$newest is already published (this is build-$GITHUB_RUN_NUMBER); not publishing an older or same build over it."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/download-artifact@v4
+        if: steps.newer.outputs.skip != 'true'
         with:
           name: benchjot-apk
           path: apks
       - name: Publish release
+        if: steps.newer.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -309,6 +325,7 @@ jobs:
             --notes "Built from ${GITHUB_SHA::7}. benchjot.apk is for 64-bit phones (arm64-v8a: almost every Android phone of the last several years); benchjot-32bit.apk is for older 32-bit phones (armeabi-v7a). Each carries Python 3.13 with numpy, pandas, matplotlib, seaborn, scipy, scikit-learn, Pillow, Plotly, Altair and Bokeh for its own chip only; figures, tables and charts open on their own screen and download as PNG, JPG, WebP, SVG, PDF, CSV or JSON. Install it on your phone (allow installs from your browser or Files app). Signed with the repo's sideload key, so each build installs over the last." \
             --latest
       - name: The web's APK link reaches this release (benchjot.apk, full release, latest)
+        if: steps.newer.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -319,6 +336,7 @@ jobs:
       # link checked, every older release and tag is deleted, so old builds and the old commits
       # their tags point at don't pile up. The download link always serves the newest.
       - name: Delete older releases and tags
+        if: steps.newer.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
