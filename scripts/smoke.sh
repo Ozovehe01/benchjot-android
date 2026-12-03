@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Emulator smoke test (CI): install the APK, open it signed out, and walk the
-# landing -> sign in (Continue with Google opens Credential Manager) -> create
+# sign in (the signed-out start; Continue with Google opens Credential Manager) -> create
 # account screens by their accessible names, saving a screenshot of each to
 # smoke/. With a throwaway account (BJ_USER/BJ_PASS): sign in, write a note,
 # run Python/JS/TS on the device, Stop a runaway run, Ruff Autofix, figures and charts (own
@@ -70,12 +70,10 @@ type_text() { adb shell "input text '$(echo "$1" | sed "s/ /%s/g")'"; sleep 1; }
 # Start it the way the launcher icon does (MAIN/LAUNCHER), so the task's root intent matches the
 # relaunch after process death below; a bare -n start makes that relaunch stack a fresh activity on top.
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.benchjot/.MainActivity
-sleep 8; alive; shot 1-landing
-# The landing: the web's headline, and no text field on screen.
-landing="$(dump)"
-echo "$landing" | grep -qF "Run the experiment." || { echo "::error::landing headline not shown"; exit 1; }
-if echo "$landing" | grep -q 'class="android.widget.EditText"'; then echo "::error::landing has an editable field"; exit 1; fi
-seek "Sign in"; tap "Sign in"; alive; shot 2-sign-in
+sleep 8; alive
+# Signed out, the app opens straight on Sign in (no marketing landing).
+waitfor "Continue with Google" 20; alive; shot 2-sign-in
+if dump | grep -qF "Run the experiment."; then echo "::error::the web's landing is shown in the app"; exit 1; fi
 # Continue with Google: the button must hand over to Android's Credential Manager.
 # (A real Google account can't be used by automation, so the sign-in itself isn't completed here.)
 adb logcat -c
@@ -167,7 +165,7 @@ if [ -n "${BJ_USER:-}" ] && [ -n "${BJ_PASS:-}" ]; then
   tap "Search"; type_text "hypothesis"; sleep 3; waitfor "Smoke test note" 10; shot 11-search
   adb shell input keyevent 4; sleep 1
   tap "Settings"; waitfor "@${BJ_USER}" 10; shot 12-settings
-  tap "Sign out"; waitfor "Run the experiment." 20; seek "Start free"; alive; shot 13-signed-out # back on the landing
+  tap "Sign out"; waitfor "Continue with Google" 20; alive; shot 13-signed-out # back on Sign in
 fi
 # Only the app's own crashes fail the smoke (the uiautomator dump tool can NPE on a screen that is changing).
 adb logcat -d > smoke/logcat-smoke.txt
