@@ -1,0 +1,344 @@
+{
+  "labels": {
+    "lora": "LoRA adapter",
+    "transformers": "Transformers model",
+    "sentence-transformers": "Embedding model",
+    "gguf": "GGUF (llama.cpp)",
+    "onnx": "ONNX",
+    "sklearn": "scikit-learn / joblib",
+    "pytorch": "PyTorch weights",
+    "keras": "Keras model",
+    "folder": "Folder"
+  },
+  "entries": [
+    {
+      "path": "models/qwen-lora",
+      "kind": "lora",
+      "base": "Qwen/Qwen3-1.7B",
+      "generates": true,
+      "canTry": true,
+      "loadCode": "import os\nfrom peft import AutoPeftModelForCausalLM\nfrom transformers import AutoTokenizer\nmodel = AutoPeftModelForCausalLM.from_pretrained(f\"{os.environ['BJ_LAB']}/models/qwen-lora\")\ntokenizer = AutoTokenizer.from_pretrained(\"Qwen/Qwen3-1.7B\")\nmodel = model.merge_and_unload()",
+      "name": "qwen-lora",
+      "folder": "models"
+    },
+    {
+      "path": "models/gpt",
+      "kind": "transformers",
+      "base": "GPT2LMHeadModel",
+      "generates": true,
+      "canTry": true,
+      "loadCode": "import os\nfrom transformers import AutoModelForCausalLM, AutoTokenizer\nmodel = AutoModelForCausalLM.from_pretrained(f\"{os.environ['BJ_LAB']}/models/gpt\")\ntokenizer = AutoTokenizer.from_pretrained(f\"{os.environ['BJ_LAB']}/models/gpt\")",
+      "name": "gpt",
+      "folder": "models"
+    },
+    {
+      "path": "models/bert",
+      "kind": "transformers",
+      "base": "BertForSequenceClassification",
+      "generates": false,
+      "canTry": false,
+      "loadCode": "import os\nfrom transformers import AutoModelForCausalLM, AutoTokenizer\nmodel = AutoModelForCausalLM.from_pretrained(f\"{os.environ['BJ_LAB']}/models/bert\")\ntokenizer = AutoTokenizer.from_pretrained(f\"{os.environ['BJ_LAB']}/models/bert\")",
+      "name": "bert",
+      "folder": "models"
+    },
+    {
+      "path": "models/minilm",
+      "kind": "sentence-transformers",
+      "canTry": false,
+      "loadCode": "import os\nfrom sentence_transformers import SentenceTransformer\nmodel = SentenceTransformer(f\"{os.environ['BJ_LAB']}/models/minilm\")\nvectors = model.encode([\"first sentence\", \"second sentence\"])",
+      "name": "minilm",
+      "folder": "models"
+    },
+    {
+      "path": "clf.joblib",
+      "kind": "sklearn",
+      "canTry": false,
+      "loadCode": "import os\nimport joblib\nmodel = joblib.load(f\"{os.environ['BJ_LAB']}/clf.joblib\")",
+      "name": "clf.joblib",
+      "folder": ""
+    },
+    {
+      "path": "w/net.pt",
+      "kind": "pytorch",
+      "canTry": false,
+      "loadCode": "import os\nimport torch\nstate = torch.load(f\"{os.environ['BJ_LAB']}/w/net.pt\", map_location=\"cpu\")",
+      "name": "net.pt",
+      "folder": "w"
+    },
+    {
+      "path": "m.keras",
+      "kind": "keras",
+      "canTry": false,
+      "loadCode": "import os\nimport keras\nmodel = keras.models.load_model(f\"{os.environ['BJ_LAB']}/m.keras\")",
+      "name": "m.keras",
+      "folder": ""
+    },
+    {
+      "path": "m.onnx",
+      "kind": "onnx",
+      "canTry": false,
+      "loadCode": "# pip: onnxruntime\nimport os\nimport onnxruntime as ort\nsession = ort.InferenceSession(f\"{os.environ['BJ_LAB']}/m.onnx\")",
+      "name": "m.onnx",
+      "folder": ""
+    },
+    {
+      "path": "models/q4.gguf",
+      "kind": "gguf",
+      "canTry": false,
+      "loadCode": "# pip: llama-cpp-python\nimport os\nfrom llama_cpp import Llama\nmodel = Llama(model_path=f\"{os.environ['BJ_LAB']}/models/q4.gguf\")",
+      "name": "q4.gguf",
+      "folder": "models"
+    },
+    {
+      "path": "checkpoints",
+      "kind": "folder",
+      "canTry": false,
+      "loadCode": "import os\nprint(os.listdir(f\"{os.environ['BJ_LAB']}/checkpoints\"))",
+      "name": "checkpoints",
+      "folder": ""
+    }
+  ],
+  "progress": [
+    {
+      "line": " 45%|████▌     | 450/1000 [01:00<01:13,  7.50it/s]",
+      "progress": {
+        "done": 450,
+        "total": 1000,
+        "left": "01:13"
+      }
+    },
+    {
+      "line": "{'loss': 2.1} 12/300 [00:04<?, ?it/s]",
+      "progress": {
+        "done": 12,
+        "total": 300,
+        "left": null
+      }
+    },
+    {
+      "line": "epoch 3: loss 0.41",
+      "progress": null
+    },
+    {
+      "line": "ratio 3/4 of the data",
+      "progress": null
+    },
+    {
+      "line": "5/0 [00:01<00:00]",
+      "progress": null
+    },
+    {
+      "line": "100%|██| 8/8 [00:09<00:00]",
+      "progress": {
+        "done": 8,
+        "total": 8,
+        "left": "00:00"
+      }
+    }
+  ],
+  "firstSeries": [
+    {
+      "names": [
+        "learning_rate",
+        "eval_loss",
+        "loss"
+      ],
+      "first": "loss"
+    },
+    {
+      "names": [
+        "learning_rate",
+        "eval_loss"
+      ],
+      "first": "eval_loss"
+    },
+    {
+      "names": [
+        "accuracy"
+      ],
+      "first": "accuracy"
+    },
+    {
+      "names": [],
+      "first": null
+    }
+  ],
+  "repoNames": [
+    {
+      "path": "models/qwen-support-lora",
+      "name": "qwen-support-lora"
+    },
+    {
+      "path": "clf.joblib",
+      "name": "clf"
+    },
+    {
+      "path": "models/q4.gguf",
+      "name": "q4"
+    },
+    {
+      "path": "w/my net (v2).pt",
+      "name": "my-net-v2"
+    },
+    {
+      "path": "...",
+      "name": "model"
+    },
+    {
+      "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  ],
+  "tasks": [
+    {
+      "task": "text-generation",
+      "name": "Text generation"
+    },
+    {
+      "task": "text-classification",
+      "name": "Text classification"
+    },
+    {
+      "task": "token-classification",
+      "name": "Token classification"
+    },
+    {
+      "task": "question-answering",
+      "name": "Question answering"
+    },
+    {
+      "task": "summarization",
+      "name": "Summarization"
+    },
+    {
+      "task": "translation",
+      "name": "Translation"
+    },
+    {
+      "task": "feature-extraction",
+      "name": "Feature extraction"
+    },
+    {
+      "task": "sentence-similarity",
+      "name": "Sentence similarity"
+    },
+    {
+      "task": "fill-mask",
+      "name": "Fill mask"
+    },
+    {
+      "task": "image-classification",
+      "name": "Image classification"
+    },
+    {
+      "task": "object-detection",
+      "name": "Object detection"
+    },
+    {
+      "task": "image-segmentation",
+      "name": "Image segmentation"
+    },
+    {
+      "task": "text-to-image",
+      "name": "Text to image"
+    },
+    {
+      "task": "image-to-text",
+      "name": "Image to text"
+    },
+    {
+      "task": "automatic-speech-recognition",
+      "name": "Automatic speech recognition"
+    },
+    {
+      "task": "text-to-speech",
+      "name": "Text to speech"
+    },
+    {
+      "task": "time-series-forecasting",
+      "name": "Time series forecasting"
+    },
+    {
+      "task": "tabular-classification",
+      "name": "Tabular classification"
+    }
+  ],
+  "hubLoad": [
+    {
+      "id": "Qwen/Q",
+      "task": "text-generation",
+      "library": "transformers",
+      "code": "from transformers import AutoModelForCausalLM, AutoTokenizer\nmodel = AutoModelForCausalLM.from_pretrained(\"Qwen/Q\")\ntokenizer = AutoTokenizer.from_pretrained(\"Qwen/Q\")"
+    },
+    {
+      "id": "s/m",
+      "task": "sentence-similarity",
+      "library": "sentence-transformers",
+      "code": "from sentence_transformers import SentenceTransformer\nmodel = SentenceTransformer(\"s/m\")"
+    },
+    {
+      "id": "d/x",
+      "task": "text-to-image",
+      "library": "diffusers",
+      "code": "from diffusers import DiffusionPipeline\npipe = DiffusionPipeline.from_pretrained(\"d/x\")"
+    },
+    {
+      "id": "g/v",
+      "task": "image-classification",
+      "library": "transformers",
+      "code": "from transformers import pipeline\npipe = pipeline(\"image-classification\", model=\"g/v\")"
+    },
+    {
+      "id": "o/n",
+      "task": null,
+      "library": null,
+      "code": "from huggingface_hub import snapshot_download\nfolder = snapshot_download(\"o/n\")"
+    }
+  ],
+  "validRepo": [
+    {
+      "name": "my-llm",
+      "valid": true
+    },
+    {
+      "name": "qwen_support.v2",
+      "valid": true
+    },
+    {
+      "name": "A1",
+      "valid": true
+    },
+    {
+      "name": "",
+      "valid": false
+    },
+    {
+      "name": "-x",
+      "valid": false
+    },
+    {
+      "name": ".x",
+      "valid": false
+    },
+    {
+      "name": "a b",
+      "valid": false
+    },
+    {
+      "name": "a/b",
+      "valid": false
+    },
+    {
+      "name": "a..b",
+      "valid": false
+    },
+    {
+      "name": "x.git",
+      "valid": false
+    },
+    {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": false
+    }
+  ]
+}

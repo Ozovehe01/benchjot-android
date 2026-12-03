@@ -1,0 +1,68 @@
+package app.benchjot.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.benchjot.core.TABS
+
+// The main places at the bottom (the web's components/app/tab-bar.tsx): Notes, Figures, Data, Models
+// and Map, on the main screens only; inside a note the editor keeps the whole screen. Settings is the
+// avatar at the top right (AccountButton).
+
+private val TAB_LABEL = mapOf("notes" to "Notes", "figures" to "Figures", "data" to "Data", "models" to "Models", "map" to "Map")
+private val TAB_ICON = mapOf("notes" to Icons.Note, "figures" to Icons.Image, "data" to Icons.Database, "models" to Icons.Cpu, "map" to Icons.Map)
+
+@Composable
+fun TabBar(current: String, onTab: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(t.bg).topLine(t.line).navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(56.dp)) {
+            for ((id, _) in TABS) {
+                val on = id == current
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.plainClick(role = Role.Tab) { onTab(id) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    BjIcon(TAB_ICON.getValue(id), tint = if (on) t.fg else t.faint, size = 22.dp)
+                    Text(TAB_LABEL.getValue(id), Modifier.padding(top = 4.dp), style = Type.xs.copy(fontSize = 11.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal), color = if (on) t.fg else t.faint)
+                }
+            }
+        }
+    }
+}
+
+/** The signed-in user's name, for the avatar (provided once by the signed-in tree). */
+val LocalUsername = compositionLocalOf { "" }
+
+/** The account at the top right of the main screens: the user's initial, opening Settings. */
+@Composable
+fun AccountButton(onClick: () -> Unit) {
+    val name = LocalUsername.current
+    androidx.compose.foundation.layout.Box(Modifier.size(44.dp).plainClick(onClick = onClick).semantics { contentDescription = "Settings and usage" }, contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.layout.Box(Modifier.size(32.dp).background(t.raise, CircleShape).border(1.dp, t.line, CircleShape), contentAlignment = Alignment.Center) {
+            Text((name.ifEmpty { "?" }).take(1).uppercase(), style = Type.sm.copy(fontFamily = Type.display, fontSize = 15.sp), color = t.fg)
+        }
+    }
+}
+

@@ -1,0 +1,115 @@
+{
+  "gpuAsk": "Trying a model uses one of the user's daily GPU runs, and they haven't agreed to GPU use for this request. Ask them first (finish with the question).",
+  "calls": [
+    {
+      "call": {
+        "tool": "find_models",
+        "query": "qwen",
+        "task": "text-generation"
+      },
+      "result": "Models on Hugging Face, most downloaded first (load one in a server cell by its id, or get_model to keep a copy in the lab):\n- Qwen/Qwen3-0.6B — text-generation; 752M parameters; 13 downloads\n- meta/llama — text-generation; 1.2B parameters; 4 downloads; gated (access must be requested on its page)",
+      "text": "Found 2 models",
+      "tone": "plain"
+    },
+    {
+      "call": {
+        "tool": "find_models",
+        "query": "",
+        "task": ""
+      },
+      "result": "Give words, a task, or both.",
+      "text": "Nothing to search for",
+      "tone": "plain"
+    },
+    {
+      "call": {
+        "tool": "list_models"
+      },
+      "result": "Models in the lab:\n- models/qwen-lora — LoRA adapter (Qwen/Qwen3-1.7B), 80 MB, can be tried\n- clf.joblib — scikit-learn / joblib, 2.3 MB",
+      "text": "Looked in the lab · 2 models",
+      "tone": "plain"
+    },
+    {
+      "call": {
+        "tool": "get_model",
+        "repo": "Qwen/Qwen3-0.6B"
+      },
+      "result": "Copied Qwen/Qwen3-0.6B into the lab at models/Qwen3-0.6B (1.4 GB). A server cell loads it from f\"{os.environ['BJ_LAB']}/models/Qwen3-0.6B\".",
+      "text": "Got Qwen/Qwen3-0.6B · 1.4 GB",
+      "tone": "plain"
+    },
+    {
+      "call": {
+        "tool": "try_model",
+        "model": "clf.joblib",
+        "prompt": "hi"
+      },
+      "result": "clf.joblib isn't a text-generation model, so it can't be tried with a prompt. Load it in a server cell instead.",
+      "text": "Can't be tried with a prompt",
+      "tone": "plain"
+    },
+    {
+      "call": {
+        "tool": "try_model",
+        "model": "/lab/models/qwen-lora",
+        "prompt": "hi"
+      },
+      "result": "models/qwen-lora replied: Hello.",
+      "text": "Tried qwen-lora",
+      "tone": "plain"
+    },
+    {
+      "call": {
+        "tool": "download_model",
+        "model": "models/qwen-lora"
+      },
+      "result": "Download link for models/qwen-lora, valid 30 minutes (give it to the user as a Markdown link): https://x.modal.run/tok/qwen-lora.zip",
+      "text": "Download link for qwen-lora",
+      "tone": "plain"
+    },
+    {
+      "call": {
+        "tool": "push_model",
+        "model": "models/qwen-lora",
+        "repo": "",
+        "public": false
+      },
+      "result": "Pushed models/qwen-lora to https://huggingface.co/ada/qwen-lora (private), with a model card.",
+      "text": "Pushed to ada/qwen-lora",
+      "tone": "plain"
+    },
+    {
+      "call": {
+        "tool": "push_model",
+        "model": "clf.joblib",
+        "repo": "n87",
+        "public": true
+      },
+      "result": "Pushed clf.joblib to https://huggingface.co/ada/n87 (public), with a model card.",
+      "text": "Pushed to ada/n87",
+      "tone": "plain"
+    },
+    {
+      "call": {
+        "tool": "push_model",
+        "model": "models/qwen-lora",
+        "repo": "bad name",
+        "public": false
+      },
+      "result": "\"bad name\" can't be a repo name: letters, digits, - _ and . only.",
+      "text": "Not a repo name",
+      "tone": "plain"
+    },
+    {
+      "call": {
+        "tool": "push_model",
+        "model": "nope",
+        "repo": "",
+        "public": false
+      },
+      "result": "There's no nope in the lab. Call list_models for the paths.",
+      "text": "No such model in the lab",
+      "tone": "plain"
+    }
+  ]
+}
