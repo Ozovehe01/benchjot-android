@@ -4,7 +4,7 @@ The Android app for [Benchjot](https://benchjot.vercel.app), a notebook for codi
 
 ## Install
 
-Download [benchjot.apk](https://github.com/Ozovehe01/benchjot-android/releases/latest/download/benchjot.apk) on your phone (about 145 MB) and open it. Android will ask you to allow installs from your browser or Files app, because the app isn't on the Play Store. Each new version installs over the last one.
+Download [benchjot.apk](https://github.com/Ozovehe01/benchjot-android/releases/latest/download/benchjot.apk) on your phone (about 135 MB) and open it. Android will ask you to allow installs from your browser or Files app, because the app isn't on the Play Store. Each new version installs over the last one.
 
 That file is for 64-bit phones, which is nearly every phone from the last several years. For an older 32-bit phone, use [benchjot-32bit.apk](https://github.com/Ozovehe01/benchjot-android/releases/latest/download/benchjot-32bit.apk). Android 8.0 or newer.
 
@@ -15,8 +15,10 @@ A note holds what you planned, your code, what it printed and drew, and whether 
 - Python runs on the phone, offline: Python 3.13 with numpy, pandas, matplotlib, seaborn, scipy, scikit-learn, Pillow, Plotly, Altair and Bokeh. Code written for a GPU (PyTorch `.cuda()`, CuPy) is moved to the CPU.
 - Anything heavier runs on the server: Python with PyTorch and TensorFlow, R, Julia, Octave, C, C++ and Fortran, with a GPU when the code needs one (10 GPU runs a day).
 - Figures, tables and charts each open on their own screen. Charts are interactive, and everything can be downloaded as PNG, JPG, WebP, SVG, PDF, CSV or JSON.
+- Export a whole note as a Jupyter notebook, a web page or Markdown.
 - Experiment tracking: a cell that ends with `log(accuracy=acc, lr=lr)` adds its run to the note's Runs table and chart.
 - The Data library (same as the web's): search Hugging Face, Zenodo, OpenML, Harvard Dataverse and figshare, or add a file by its address. A cell opens a library file by name, on the phone and on the server, and `save_data("file.h5")` keeps a file a cell downloaded or made.
+- Hugging Face can be connected (Data → Sources) for gated and private models and datasets; it opens in your browser to sign in.
 - Models (same as the web's): the models your server runs keep in your lab, a Hugging Face search to get one there, Try it with a prompt, the code that loads one, a private download link, and push to your Hugging Face. A server cell that trains shows its loss curve, progress and GPU use as it runs.
 - Figures gathers every figure from your notes, and a note's Contents lists its headings and cells to jump to.
 - Fix suggests a corrected program after a failed run, as a diff you accept or reject.
@@ -27,7 +29,7 @@ A note holds what you planned, your code, what it printed and drew, and whether 
 - The Research Map shows how notes, sub-notes, links and attempts connect.
 - Notes, Figures, Data, Models and Map are tabs along the bottom; Settings is your initial at the top right.
 
-Fix and the Assistant run on Claude (Sonnet by default, or Haiku, chosen under the chat box or in Settings), included, with nothing to connect: 50 AI requests a day and 1,000 credits (US$10 of Claude usage) a month per person.
+Fix and the Assistant run on Claude (Sonnet by default, or Haiku, chosen under the chat box or in Settings), included, with no key of your own: 50 AI requests a day and 1,000 credits (US$10 of Claude usage) a month per person.
 
 ## How it's built
 
