@@ -2,7 +2,7 @@
 // Regenerates core/src/test/resources/web/* from the web app's sources, the
 // single source of truth for the rules the Android app mirrors. Run with
 // node >= 22.6:  node --experimental-strip-types scripts/web-fixtures.mjs <path-to-web-checkout>
-// CI runs it against a fresh checkout of Ozovehe1/benchjot and fails on any diff,
+// CI runs it against a fresh checkout of Ozovehe01/benchjot and fails on any diff,
 // so a rule changed on the web can't silently drift from the app.
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";

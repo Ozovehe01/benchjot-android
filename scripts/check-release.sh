@@ -7,7 +7,7 @@
 #   check-release.sh <tag> [owner/repo]     needs gh (GH_TOKEN) and curl
 set -euo pipefail
 TAG=${1:?tag}
-REPO=${2:-${GITHUB_REPOSITORY:-Ozovehe1/benchjot-android}}
+REPO=${2:-${GITHUB_REPOSITORY:-Ozovehe01/benchjot-android}}
 ASSET=benchjot.apk
 URL="https://github.com/$REPO/releases/latest/download/$ASSET"
 fail() { echo "::error::$1"; exit 1; }

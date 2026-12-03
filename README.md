@@ -1,12 +1,12 @@
 # Benchjot for Android
 
-The Android app for [Benchjot](https://benchjot.vercel.app), a notebook for coding experiments. It's a native app (Kotlin and Jetpack Compose, no WebView) and uses the same account and data as the [web app](https://github.com/Ozovehe1/benchjot).
+The Android app for [Benchjot](https://benchjot.vercel.app), a notebook for coding experiments. It's a native app (Kotlin and Jetpack Compose, no WebView) and uses the same account and data as the [web app](https://github.com/Ozovehe01/benchjot).
 
 ## Install
 
-Download [benchjot.apk](https://github.com/Ozovehe1/benchjot-android/releases/latest/download/benchjot.apk) on your phone (about 145 MB) and open it. Android will ask you to allow installs from your browser or Files app, because the app isn't on the Play Store. Each new version installs over the last one.
+Download [benchjot.apk](https://github.com/Ozovehe01/benchjot-android/releases/latest/download/benchjot.apk) on your phone (about 145 MB) and open it. Android will ask you to allow installs from your browser or Files app, because the app isn't on the Play Store. Each new version installs over the last one.
 
-That file is for 64-bit phones, which is nearly every phone from the last several years. For an older 32-bit phone, use [benchjot-32bit.apk](https://github.com/Ozovehe1/benchjot-android/releases/latest/download/benchjot-32bit.apk). Android 8.0 or newer.
+That file is for 64-bit phones, which is nearly every phone from the last several years. For an older 32-bit phone, use [benchjot-32bit.apk](https://github.com/Ozovehe01/benchjot-android/releases/latest/download/benchjot-32bit.apk). Android 8.0 or newer.
 
 ## What it does
 

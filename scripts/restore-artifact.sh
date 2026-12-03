@@ -12,7 +12,7 @@
 # Needs: curl, python3, unzip; GH_TOKEN (actions: read) and GITHUB_REPOSITORY.
 set -euo pipefail
 NAME=${1:?name}; DIR=${2:?dir}
-REPO=${GITHUB_REPOSITORY:-Ozovehe1/benchjot-android}
+REPO=${GITHUB_REPOSITORY:-Ozovehe01/benchjot-android}
 [[ $NAME =~ ^[A-Za-z0-9._-]+$ ]] || { echo "bad artifact name: $NAME" >&2; exit 1; }
 gh_curl() { curl -fsSL --retry 3 ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
 URL=$(gh_curl "https://api.github.com/repos/$REPO/actions/artifacts?name=$NAME&per_page=20" | python3 -c '
