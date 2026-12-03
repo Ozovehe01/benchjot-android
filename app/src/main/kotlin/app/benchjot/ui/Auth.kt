@@ -51,13 +51,14 @@ import app.benchjot.data.Accounts
 import kotlinx.coroutines.launch
 
 // Signed-out screens, as the web's login/page.tsx and components/choose-username.tsx. Same words,
-// same order. The landing is Landing.kt.
+// same order. The app opens straight on sign in; the web's marketing landing stays on the web.
 
 private const val UNCONFIRMED = "Confirm your email first. Open the link we sent you."
 private const val WRONG = "Wrong email, username or password."
 
 @Composable
-fun LoginScreen(startInSignUp: Boolean, onHome: () -> Unit) {
+fun LoginScreen(startInSignUp: Boolean) {
+    val uri = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     var signin by rememberSaveable { mutableStateOf(!startInSignUp) }
     var identifier by rememberSaveable { mutableStateOf("") }
@@ -123,7 +124,7 @@ fun LoginScreen(startInSignUp: Boolean, onHome: () -> Unit) {
     val noCaps = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
 
     PageColumn(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), maxWidth = 440.dp) {
-        Row(Modifier.height(64.dp), verticalAlignment = Alignment.CenterVertically) { Logo(onClick = onHome) }
+        Row(Modifier.height(64.dp), verticalAlignment = Alignment.CenterVertically) { Logo() }
         Gap((LocalConfiguration.current.screenHeightDp * 0.08f).dp + 32.dp)
         Text(if (signin) "Sign in" else "Create account", Modifier.padding(bottom = 24.dp), style = Type.h1, color = t.fg)
         GoogleButton(enabled = !loading, onError = { error = it })
@@ -146,6 +147,11 @@ fun LoginScreen(startInSignUp: Boolean, onHome: () -> Unit) {
             { signin = !signin; error = null }, Modifier.fillMaxWidth().padding(top = 4.dp), center = true,
         )
         if (signin && canResend) TextBtn("Resend confirmation email", ::resend, Modifier.fillMaxWidth(), enabled = !loading, center = true)
+        if (!signin) Text("No card. 50 AI requests and 10 GPU runs a day.", Modifier.fillMaxWidth().padding(top = 8.dp), style = Type.xs, color = t.faint, textAlign = TextAlign.Center)
+        Row(Modifier.fillMaxWidth().padding(top = 40.dp), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
+            TextBtn("Privacy", { uri.openUri(BuildConfig.WEB_URL + "/privacy") }, style = Type.xs)
+            TextBtn("Terms", { uri.openUri(BuildConfig.WEB_URL + "/terms") }, style = Type.xs)
+        }
     }
 }
 

@@ -23,9 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import app.benchjot.ui.OutputViewer
-import app.benchjot.ui.loadSampleNote
-import app.benchjot.ui.sampleFiles
-import app.benchjot.ui.SampleNoteTag
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.navigation.NavHostController
@@ -51,7 +48,6 @@ import app.benchjot.data.Backend
 import app.benchjot.data.Profile
 import app.benchjot.ui.BenchjotTheme
 import app.benchjot.ui.NoteListScreen
-import app.benchjot.ui.LandingScreen
 import app.benchjot.ui.LoginScreen
 import app.benchjot.ui.NoteMapScreen
 import app.benchjot.ui.NoteScreen
@@ -114,26 +110,10 @@ private fun AppRoot() {
     }
 }
 
+/** Signed out: sign in or create an account, nothing else (the app has no marketing landing). */
 @Composable
 private fun SignedOut() {
-    val nav = rememberNavController()
-    val context = LocalContext.current
-    val sample = remember { loadSampleNote(context) }
-    NavHost(nav, startDestination = "landing") {
-        composable("landing") {
-            LandingScreen(onSignUp = { nav.navigate("login?mode=signup") }, onSignIn = { nav.navigate("login") })
-        }
-        // The example note's outputs, read-only from the APK (the web's /example/{cell}/out/{n}).
-        composable("example/{cell}/{n}", arguments = listOf(navArgument("cell") { type = NavType.IntType }, navArgument("n") { type = NavType.IntType })) {
-            val s = sample.cells[it.arguments!!.getInt("cell").coerceIn(0, sample.cells.lastIndex)]
-            val files = remember(s) { sampleFiles(context, s) }
-            var index by rememberSaveable { mutableStateOf(it.arguments!!.getInt("n")) }
-            OutputViewer(s.lastRun?.outputs?.items.orEmpty(), index, files, s.filename, onBack = { nav.popBackStack() }, onHome = { nav.popBackStack("landing", false) }, onStep = { index = it }, badge = { SampleNoteTag() })
-        }
-        composable("login?mode={mode}", arguments = listOf(navArgument("mode") { type = NavType.StringType; nullable = true; defaultValue = null })) {
-            LoginScreen(startInSignUp = it.arguments?.getString("mode") == "signup", onHome = { nav.popBackStack("landing", false) })
-        }
-    }
+    LoginScreen(startInSignUp = false)
 }
 
 @Composable
