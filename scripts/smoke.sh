@@ -174,7 +174,7 @@ if [ -n "${BJ_USER:-}" ] && [ -n "${BJ_PASS:-}" ]; then
   tap "Search"; type_text "hypothesis"; sleep 3; waitfor "Smoke test note" 10; shot 11-search
   adb shell input keyevent 4; sleep 1
   tap "Settings"; waitfor "@${BJ_USER}" 10; shot 12-settings
-  tap "Sign out"; waitfor "$SAMPLE_TITLE" 20; seek "Create account"; alive; shot 13-signed-out # back on the landing; its buttons sit below the example note
+  tap "Sign out"; waitfor "$SAMPLE_TITLE" 20; seek "Start free"; alive; shot 13-signed-out # back on the landing; its buttons sit below the example note
 fi
 # Only the app's own crashes fail the smoke (the uiautomator dump tool can NPE on a screen that is changing).
 adb logcat -d > smoke/logcat-smoke.txt

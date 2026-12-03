@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.benchjot.BuildConfig
-import app.benchjot.core.APP_DESCRIPTION
 import app.benchjot.core.SampleNote
 import app.benchjot.core.USERNAME_HINT
 import app.benchjot.core.isValidEmail
@@ -68,21 +67,25 @@ fun LandingScreen(sample: SampleNote, onSignUp: () -> Unit, onSignIn: () -> Unit
             TextBtn("Sign in", onSignIn, strong = true)
         }
         Column(Modifier.fillMaxWidth().padding(bottom = 32.dp).heightIn(min = androidx.compose.ui.unit.max(minHeight - 200.dp, 560.dp)), verticalArrangement = Arrangement.Center) {
-            Eyebrow("For students and researchers who experiment in code", Modifier.padding(bottom = 16.dp))
-            // The web's headline: the display serif, set plainly.
+            // The web's headline: the display serif, set plainly; its second line muted.
             Text(
-                APP_DESCRIPTION,
+                "Run the experiment.",
                 style = Type.h1.copy(fontSize = 42.sp, lineHeight = 1.04.em), color = t.fg,
             )
             Text(
-                "Write down what you expect, run the code, and keep what happened, in one note per experiment. Python runs on your phone; R, Julia, MATLAB, C++ and Fortran run on Benchjot’s server, with a GPU when the code needs one.",
+                "Keep what happened.",
+                style = Type.h1.copy(fontSize = 42.sp, lineHeight = 1.04.em), color = t.muted,
+            )
+            Text(
+                "Write what you expect, run your code on your phone or on a GPU, and keep every run, figure and result in one note. When you want help, the Assistant can write code, fix errors and find data.",
                 Modifier.padding(top = 16.dp), style = Type.body.copy(fontSize = 16.sp, lineHeight = 1.6.em), color = t.muted,
             )
             Gap(24.dp)
             NotePreview(sample.note.title, sample.note.notes, sample.note.outcome, sample.cells, { files[it.id] }, onOpenOutput)
             Gap(24.dp)
-            FilledBtn("Create account", onSignUp, Modifier.fillMaxWidth())
+            FilledBtn("Start free", onSignUp, Modifier.fillMaxWidth())
             TextBtn("Sign in", onSignIn, Modifier.fillMaxWidth(), strong = true, center = true)
+            Text("No card. 50 AI requests and 10 GPU runs a day.", Modifier.fillMaxWidth().padding(top = 8.dp), style = Type.xs, color = t.faint, textAlign = TextAlign.Center)
         }
         Row(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
             TextBtn("Privacy", { uri.openUri(BuildConfig.WEB_URL + "/privacy") }, style = Type.xs)
