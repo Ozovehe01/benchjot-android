@@ -25,7 +25,7 @@ A note holds what you planned, your code, what it printed and drew, and whether 
 - The Assistant answers questions about a note and can do the work in it: add, change and run cells, find and fetch real datasets, find, get, try, download and push models, and write in the note. Type or speak. It shows each step, and Undo puts everything back.
 - It reads the note's context graph (a card for the note and each cell), sees what figures and animations show, and reaches your other notes: it finds them by words or by meaning, reads them, asks their own agents, and proposes changes you apply with one tap.
 - Share a note with people by username, or with a link anyone can open. When someone shares a note with you, the app notifies you (it checks about every 15 minutes, even when closed; Android picks the exact times).
-- Deleted notes wait in Recently deleted for 30 days. Notes can be pinned, and the list is grouped by date.
+- Delete shows Undo for a few seconds, and deleted notes wait in Recently deleted for 30 days. Deleting one for good removes its saved figures and tables too. Notes can be pinned, and the list is grouped by date.
 - The Research Map shows how notes, sub-notes, links and attempts connect.
 - Notes, Figures, Data, Models and Map are tabs along the bottom; Settings is your initial at the top right.
 
