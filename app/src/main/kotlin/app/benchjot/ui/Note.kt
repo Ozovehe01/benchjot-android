@@ -567,11 +567,20 @@ private fun Editor(note: Note, nav: NavHostController, openAt: String? = null) {
                         scope.launch { try { Backend.setPinned(note.id, next) } catch (e: Exception) { pinned = !next; uploadError = Accounts.message(e, "pin") } }
                     }, icon = Icons.Pin)
                     TextBtn("Export", { scope.launch { registry.flushAll(); exporting = true } }, icon = Icons.Download)
-                    // Deleting asks nothing: the note waits 30 days in Recently Deleted and can be restored there.
+                    // Deleting asks nothing: Undo shows for a few seconds, and the note waits 30 days in
+                    // Recently Deleted, where it can be restored too.
                     TextBtn("Delete", {
                         scope.launch {
                             registry.flushAll()
-                            try { Backend.deleteNote(note.id); nav.leaveDeletedNote(projectId) } catch (e: Exception) { uploadError = Accounts.message(e, "delete_note") }
+                            val id = note.id
+                            try {
+                                Backend.deleteNote(id)
+                                UndoOffers.offer("Note moved to Recently deleted.") {
+                                    Backend.restoreNote(id)
+                                    nav.navigate(noteRoute(id, null))
+                                }
+                                nav.leaveDeletedNote(projectId)
+                            } catch (e: Exception) { uploadError = Accounts.message(e, "delete_note") }
                         }
                     }, icon = Icons.Trash)
                 }

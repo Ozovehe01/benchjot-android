@@ -116,6 +116,9 @@ private fun SignedOut() {
     LoginScreen(startInSignUp = false)
 }
 
+private const val SWEPT_KEY = "outputs_swept"
+private const val SWEEP_EVERY_MS = 24 * 60 * 60_000L
+
 @Composable
 private fun SignedIn() {
     // Notifications for notes shared with you: Android 13+ asks once (the system remembers the answer).
@@ -151,6 +154,16 @@ private fun SignedIn() {
                 app.benchjot.data.Offline.syncSoon(15_000)
                 kotlinx.coroutines.delay(60_000)
             }
+        }
+    }
+    // Once a day, a moment after opening: remove run files whose cells are gone (Backend.sweepLeftoverOutputs).
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(5_000)
+        val prefs = ctx.getSharedPreferences("benchjot", android.content.Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong(SWEPT_KEY, 0L) >= SWEEP_EVERY_MS) {
+            prefs.edit().putLong(SWEPT_KEY, now).apply()
+            try { app.benchjot.data.Backend.sweepLeftoverOutputs() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}
         }
     }
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
@@ -193,6 +206,7 @@ private fun SignedIn() {
     }
     // Hidden while typing (the keyboard is up), as phone apps do.
     val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    app.benchjot.ui.UndoBar()
     if (tab != null && !typing) app.benchjot.ui.TabBar(tab) { id -> nav.tab(id) }
     }
     }

@@ -91,6 +91,15 @@ fun checkedOutputFileName(name: String): String = name.also { if (!FILE_NAME.mat
 fun outputPath(dir: String, name: String) = "$dir/${checkedOutputFileName(name)}"
 fun outputPaths(o: SavedOutputs): List<String> = o.items.flatMap { it.files.values }.map { outputPath(o.dir, it) }
 
+private val CELL_FOLDER = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+/** A cell's folder in the outputs bucket is named by the cell's id (the web's isCellFolder). */
+fun isCellFolder(name: String) = CELL_FOLDER.matches(name)
+
+/** Of the cell folders that hold run files, the ones whose cell no longer exists (the web's goneCells). */
+fun goneCells(folders: List<String>, existing: Set<String>): List<String> =
+    folders.filter { isCellFolder(it) && it.lowercase() !in existing }
+
 /** The file to show: a raster first (cheapest to decode on a phone), else SVG. */
 fun displayFile(item: OutputItem): String? = listOf("png", "jpg", "webp", "gif", "bmp", "svg").firstNotNullOfOrNull { item.files[it] }
 

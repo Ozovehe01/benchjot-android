@@ -3,6 +3,8 @@ package app.benchjot.data
 import app.benchjot.BuildConfig
 import app.benchjot.core.Note
 import app.benchjot.core.allRows
+import app.benchjot.core.goneCells
+import app.benchjot.core.isCellFolder
 import app.benchjot.core.NoteListItem
 import app.benchjot.core.LastRun
 import app.benchjot.core.Limits
@@ -212,7 +214,13 @@ object Backend {
                     put("outcome", op.note.outcome)
                 })
                 is Op.PatchNote -> requireRows(client.from("notes").update(op.fields) { select(Columns.list("id")); filter { eq("id", op.id) } }.decodeList<IdRow>())
-                is Op.DeleteNote -> client.from("notes").delete { filter { eq("id", op.id) } }
+                is Op.DeleteNote -> {
+                    // The note's cells go with it; then the figure and table files their runs saved
+                    // (best effort: anything left behind is swept later, sweepLeftoverOutputs).
+                    val cellIds = client.from("cells").select(Columns.list("id")) { filter { eq("note_id", op.id) } }.decodeList<IdRow>().map { it.id }
+                    client.from("notes").delete { filter { eq("id", op.id) } }
+                    if (cellIds.isNotEmpty()) runCatching { OutputStore.removeCellOutputs(cellIds) }
+                }
                 is Op.CreateCells -> client.from("cells").insert(op.rows.map { s ->
                     buildJsonObject {
                         put("id", s.id)
@@ -352,6 +360,23 @@ object Backend {
 
     /** Deletes notes for good, now (from Recently Deleted): their cells and shares go too. */
     suspend fun deleteNotesForever(ids: List<String>) = ids.forEach { Offline.change(Op.DeleteNote(it)) }
+
+    /**
+     * Removes run files left behind by cells that are gone: notes emptied from Recently Deleted after
+     * 30 days (by the database, which can't reach Storage), deleted on another device, or a removal that
+     * failed. Cells of notes still in Recently Deleted exist, so their files stay. Returns files removed.
+     */
+    suspend fun sweepLeftoverOutputs(): Int {
+        val folders = OutputStore.listOutputCells().filter(::isCellFolder)
+        val existing = mutableSetOf<String>()
+        for (chunk in folders.chunked(100)) {
+            client.from("cells").select(Columns.list("id")) { filter { isIn("id", chunk) } }.decodeList<IdRow>().forEach { existing += it.id.lowercase() }
+        }
+        val gone = goneCells(folders, existing)
+        return if (gone.isEmpty()) 0 else OutputStore.removeCellOutputs(gone, SWEEP_MIN_AGE_MS)
+    }
+    /** An hour: a run's files are uploaded just before its cell saves them, so younger files are left alone. */
+    private const val SWEEP_MIN_AGE_MS = 60 * 60_000L
 
     /** Recently Deleted, from the phone's copy. */
     suspend fun recentlyDeleted(): List<Note> = Offline.read().recentlyDeleted()

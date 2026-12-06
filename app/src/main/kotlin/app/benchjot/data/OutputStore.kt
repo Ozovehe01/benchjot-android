@@ -21,7 +21,8 @@ import kotlinx.coroutines.withContext
 
 // Run outputs in Supabase Storage (the web's src/lib/run/output-store.ts): upload a finished
 // run's files into {user}/{cell}/{run}/, read them back (cached on the phone), delete a
-// replaced run's. The only module that talks to the run-outputs bucket.
+// replaced run's, and every file of cells that are gone (notes deleted for good). The only module
+// that talks to the run-outputs bucket.
 
 /** A run's outputs before upload: the manifest bj_capture wrote and the folder holding its files. */
 class LocalOutputs(val manifest: Manifest, val dir: File) {
@@ -97,6 +98,50 @@ object OutputStore {
         val data = bucket.downloadAuthenticated(outputPath(o.dir, name))
         f.parentFile?.mkdirs(); f.writeBytes(data)
         data
+    }
+
+    private const val LIST_PAGE = 1000
+    private const val REMOVE_BATCH = 100
+
+    /** One level of a folder (files have an id, sub-folders don't), every page of it. */
+    private suspend fun listAll(prefix: String): List<io.github.jan.supabase.storage.FileObject> {
+        val out = mutableListOf<io.github.jan.supabase.storage.FileObject>()
+        var offset = 0
+        while (true) {
+            val page = bucket.list(prefix) { limit = LIST_PAGE; this.offset = offset }
+            out += page
+            if (page.size < LIST_PAGE) return out
+            offset += LIST_PAGE
+        }
+    }
+
+    /** The cells that have run files in the user's folder (their folder names). */
+    suspend fun listOutputCells(): List<String> = withContext(Dispatchers.IO) {
+        listAll(Backend.userId()).filter { it.id == null }.map { it.name }
+    }
+
+    /**
+     * Deletes every run file of these cells (every run, stored and cached), for notes deleted for good.
+     * With olderThanMs, only files at least that old go, so a run still uploading is never touched.
+     * Returns how many stored files were removed.
+     */
+    suspend fun removeCellOutputs(cellIds: List<String>, olderThanMs: Long = 0): Int = withContext(Dispatchers.IO) {
+        val uid = Backend.userId()
+        val cutoff = System.currentTimeMillis() - olderThanMs
+        val paths = mutableListOf<String>()
+        for (cell in cellIds) {
+            for (run in listAll("$uid/$cell")) {
+                if (run.id != null) continue // a stray file directly in the cell's folder isn't a run's
+                for (f in listAll("$uid/$cell/${run.name}")) {
+                    if (f.id == null) continue
+                    if (olderThanMs > 0 && (f.createdAt?.toEpochMilliseconds() ?: Long.MAX_VALUE) > cutoff) continue
+                    paths += "$uid/$cell/${run.name}/${f.name}"
+                }
+            }
+            if (olderThanMs == 0L) cacheRoot?.let { File(it, "$uid/$cell").deleteRecursively() }
+        }
+        paths.chunked(REMOVE_BATCH).forEach { bucket.delete(it) }
+        paths.size
     }
 
     /** Best effort: a replaced or cleared run's files (stored and cached). */
