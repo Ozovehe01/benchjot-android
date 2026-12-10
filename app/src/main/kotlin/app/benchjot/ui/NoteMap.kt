@@ -145,7 +145,7 @@ private fun compute(notes: List<NoteIndexItem>, links: List<SourcedLink>, lens: 
 }
 
 /** The map's inks as Compose colours (core's mapInk, checked for WCAG AA in both themes). */
-private class Inks(val note: Color, val failed: Color, val link: Color, val parent: Color, val derived: Color, val label: Color, val untitled: Color, val ring: Color, val bg: Color) {
+private class Inks(val note: Color, val success: Color, val failed: Color, val link: Color, val parent: Color, val derived: Color, val label: Color, val untitled: Color, val ring: Color, val bg: Color) {
     fun edge(k: EdgeKind) = when (k) { EdgeKind.Link -> link; EdgeKind.Parent -> parent; EdgeKind.Derived -> derived }
 }
 
@@ -156,7 +156,7 @@ private fun rememberInks(): Inks {
     val muted = t.muted
     return remember(dark, bg, muted) {
         val i = mapInk(if (dark) DARK else LIGHT)
-        Inks(hex(i.note), hex(i.failed), hex(i.link), hex(i.parent), hex(i.derived), hex(i.label), hex(i.untitled), muted, bg)
+        Inks(hex(i.note), hex(i.success), hex(i.failed), hex(i.link), hex(i.parent), hex(i.derived), hex(i.label), hex(i.untitled), muted, bg)
     }
 }
 
@@ -440,10 +440,10 @@ private fun DrawScope.drawArrow(points: List<Pt>, color: Color) {
     drawPath(path, color)
 }
 
-/** The web's NodeMark: a filled dot (successful), a red dot (failed) or a hollow ring (unmarked). */
+/** The web's NodeMark: a green dot (successful), a red dot (failed) or a hollow ring (unmarked). */
 private fun DrawScope.drawNodeMark(mark: NodeMark, c: Offset, r: Float, inks: Inks) {
     when (mark) {
-        NodeMark.Success -> drawCircle(inks.note, r, c)
+        NodeMark.Success -> drawCircle(inks.success, r, c)
         NodeMark.Failed -> drawCircle(inks.failed, r, c)
         NodeMark.Unmarked -> {
             val w = (HOLLOW_STROKE * density).toFloat()

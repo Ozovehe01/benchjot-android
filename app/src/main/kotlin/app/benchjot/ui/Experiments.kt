@@ -20,11 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -146,11 +144,10 @@ fun RunsSection(noteId: String, cellIds: List<String>, hasPython: Boolean) {
             Spacer(Modifier.width(6.dp))
             Text("${all.size}", style = Type.eyebrow, color = t.faint)
         }
-        Spacer(Modifier.height(4.dp))
-        Muted(
-            "Every run of a cell that called log(…), with what it logged, so you can see what changed between runs." +
-                if (all.size > 1) (if (pair.size == 2) " Bold: what differs between the two ticked runs." else " Tick two to compare them.") else "",
-        )
+        if (all.size > 1) {
+            Spacer(Modifier.height(4.dp))
+            Muted(if (pair.size == 2) "Bold: what differs between the two ticked runs." else "Tick two runs to compare what changed.")
+        }
         Spacer(Modifier.height(12.dp))
 
         if (chartMetric != null && all.size >= 2) {
@@ -208,13 +205,10 @@ fun RunsSection(noteId: String, cellIds: List<String>, hasPython: Boolean) {
     }
 
     removing?.let { r ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text("Remove this run?") },
-            text = { Text("It goes from the table. The cell and its output stay.") },
-            confirmButton = { TextButton({ removing = null; scope.launch { runCatching { Experiments.delete(noteId, r.id) } } }) { Text("Remove") } },
-            dismissButton = { TextButton({ removing = null }) { Text("Cancel") } },
-        )
+        ConfirmDialog("It goes from the table. The cell and its output stay.", title = "Remove this run?", confirmLabel = "Remove") { ok ->
+            removing = null
+            if (ok) scope.launch { runCatching { Experiments.delete(noteId, r.id) } }
+        }
     }
 }
 
@@ -253,19 +247,25 @@ private fun MetricChart(runs: List<ExperimentRun>, metric: String, options: List
         if (options.size > 1) {
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val shape = RoundedCornerShape(6.dp)
                 for (m in options) {
                     val on = m == metric
                     Text(
-                        m, style = Type.output.copy(fontSize = Type.xs.fontSize), color = if (on) t.bg else t.muted,
-                        modifier = Modifier.background(if (on) t.fg else t.tint, RoundedCornerShape(50)).clickable { onMetric(m) }.padding(horizontal = 10.dp, vertical = 5.dp),
+                        m,
+                        style = Type.output.copy(fontSize = Type.xs.fontSize, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal),
+                        color = if (on) t.fg else t.muted,
+                        modifier = Modifier
+                            .then(if (on) Modifier.background(t.tint, shape).border(1.dp, t.line, shape) else Modifier)
+                            .clickable { onMetric(m) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
             }
         }
         Spacer(Modifier.height(10.dp))
-        Box {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Canvas(
-                Modifier.fillMaxWidth().height(140.dp).pointerInput(points.size) {
+                Modifier.weight(1f).height(140.dp).pointerInput(points.size) {
                     detectTapGestures { o ->
                         val step = (size.width - 24f) / (points.size - 1)
                         picked = (((o.x - 12f) / step) + 0.5f).toInt().coerceIn(0, points.lastIndex)
@@ -286,8 +286,14 @@ private fun MetricChart(runs: List<ExperimentRun>, metric: String, options: List
                     drawCircle(ink, r, Offset(x(i), y(p.second)))
                 }
             }
-            Text(formatLogged(kotlinx.serialization.json.JsonPrimitive(hi)), style = Type.output.copy(fontSize = Type.xs.fontSize), color = t.faint, modifier = Modifier.align(Alignment.TopEnd))
-            Text(formatLogged(kotlinx.serialization.json.JsonPrimitive(lo)), style = Type.output.copy(fontSize = Type.xs.fontSize), color = t.faint, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 18.dp))
+            Column(
+                Modifier.height(140.dp).padding(start = 8.dp, bottom = 18.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.End,
+            ) {
+                Text(formatLogged(kotlinx.serialization.json.JsonPrimitive(hi)), style = Type.output.copy(fontSize = Type.xs.fontSize), color = t.faint)
+                Text(formatLogged(kotlinx.serialization.json.JsonPrimitive(lo)), style = Type.output.copy(fontSize = Type.xs.fontSize), color = t.faint)
+            }
         }
         val shown = picked?.let { points.getOrNull(it) }
         Text(

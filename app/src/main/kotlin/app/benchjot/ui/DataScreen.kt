@@ -21,9 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.benchjot.core.DATA_FILE_MAX
 import app.benchjot.core.DATA_QUOTA
+import app.benchjot.core.FriendlyException
 import app.benchjot.core.openLine
 import app.benchjot.data.Accounts
 import app.benchjot.data.DATA_SOURCES
@@ -56,6 +55,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 // Data (the web's components/lab/data.tsx): the user's datasets, which any cell opens by name on the
 // phone, the browser or the server; one search across public data platforms; and Sources, the
@@ -76,6 +77,21 @@ private fun dayOf(iso: String): String = runCatching {
     val today = java.time.LocalDate.now()
     when (d) { today -> "Today"; today.minusDays(1) -> "Yesterday"; else -> d.format(java.time.format.DateTimeFormatter.ofPattern("d MMM")) }
 }.getOrDefault("")
+
+/** Reads a stream up to [limit] bytes, throwing before allocating past it (guards against OOM on huge picks). */
+private fun readBounded(stream: InputStream, limit: Long): ByteArray {
+    val out = ByteArrayOutputStream()
+    val buf = ByteArray(64 * 1024)
+    var total = 0L
+    while (true) {
+        val n = stream.read(buf)
+        if (n < 0) break
+        total += n
+        if (total > limit) throw FriendlyException("That file is over ${mb(limit)}, the most one dataset can be.")
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
+}
 
 @Composable
 fun DataScreen(onHome: () -> Unit, onSettings: () -> Unit) {
@@ -100,8 +116,17 @@ fun DataScreen(onHome: () -> Unit, onSettings: () -> Unit) {
         act("Adding…") {
             for (u in uris) {
                 val (name, bytes) = withContext(Dispatchers.IO) {
-                    val n = context.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "data"
-                    n to (context.contentResolver.openInputStream(u)?.use { it.readBytes() } ?: ByteArray(0))
+                    var n = "data"
+                    var size = -1L
+                    context.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+                        if (c.moveToFirst()) {
+                            c.getString(0)?.let { n = it }
+                            if (!c.isNull(1)) size = c.getLong(1)
+                        }
+                    }
+                    if (size > DATA_FILE_MAX) throw FriendlyException("That file is over ${mb(DATA_FILE_MAX)}, the most one dataset can be.")
+                    val data = context.contentResolver.openInputStream(u)?.use { readBounded(it, DATA_FILE_MAX) } ?: ByteArray(0)
+                    n to data
                 }
                 DataLibrary.add(name, bytes)
             }
@@ -115,7 +140,7 @@ fun DataScreen(onHome: () -> Unit, onSettings: () -> Unit) {
 
         // Add
         Row(Modifier.padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FilledBtn("Upload files", { pick.launch(arrayOf("*/*")) }, enabled = busy == null, variant = ButtonVariant.Neutral, icon = Icons.Upload, small = true)
+            FilledBtn("Upload files", { pick.launch(arrayOf("*/*")) }, enabled = busy == null, variant = ButtonVariant.Soft, icon = Icons.Upload, small = true)
         }
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             UnderlineField(
@@ -161,13 +186,10 @@ fun DataScreen(onHome: () -> Unit, onSettings: () -> Unit) {
     }
 
     removing?.let { f ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text("Remove ${f.name}?") },
-            text = { Text("Cells that open it will say it’s missing.") },
-            confirmButton = { TextButton({ removing = null; act("Removing…") { DataLibrary.remove(f.name) } }) { Text("Remove") } },
-            dismissButton = { TextButton({ removing = null }) { Text("Cancel") } },
-        )
+        ConfirmDialog("Cells that open it will say it’s missing.", title = "Remove ${f.name}?", confirmLabel = "Remove") { ok ->
+            removing = null
+            if (ok) act("Removing…") { DataLibrary.remove(f.name) }
+        }
     }
 }
 

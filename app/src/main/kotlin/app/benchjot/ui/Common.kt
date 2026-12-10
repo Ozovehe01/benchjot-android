@@ -68,14 +68,15 @@ fun PromptDialog(title: String, initial: String, onDone: (String?) -> Unit) {
     )
 }
 
-/** The web's window.confirm. */
+/** The web's window.confirm, in the app's own look. */
 @Composable
-fun ConfirmDialog(message: String, onDone: (Boolean) -> Unit) {
+fun ConfirmDialog(message: String, title: String? = null, confirmLabel: String = "OK", onDone: (Boolean) -> Unit) {
     AlertDialog(
         onDismissRequest = { onDone(false) },
         containerColor = t.bg,
-        text = { Text(message, style = Type.body, color = t.fg) },
-        confirmButton = { TextBtn("OK", { onDone(true) }, strong = true) },
+        title = title?.let { { Text(it, style = Type.xl, color = t.fg) } },
+        text = { Text(message, style = if (title != null) Type.sm else Type.body, color = if (title != null) t.muted else t.fg) },
+        confirmButton = { TextBtn(confirmLabel, { onDone(true) }, strong = true) },
         dismissButton = { TextBtn("Cancel", { onDone(false) }) },
     )
 }

@@ -101,10 +101,16 @@ object WebApi {
     private suspend fun <B, T> post(path: String, body: B, inSer: KSerializer<B>, outSer: KSerializer<T>): T =
         call(HttpMethod.Post, path, Backend.json.encodeToString(inSer, body), outSer)
 
+    private suspend fun requireToken(): String =
+        Backend.accessToken() ?: if (Backend.renewSession()) Backend.accessToken() ?: throw DataError("Sign in first", status = 401) else throw DataError("Sign in first", status = 401)
+
     private suspend fun <T> call(method: HttpMethod, path: String, body: String?, outSer: KSerializer<T>): T {
-        val res = send(method, path, body, Backend.accessToken() ?: if (Backend.renewSession()) Backend.accessToken()!! else throw DataError("Sign in first", status = 401))
+        val res = send(method, path, body, requireToken())
         // A login that ran out a moment ago (the app was in the background) is renewed and the call made again, once.
-        if (res.status.value == 401 && Backend.renewSession()) return answer(path, send(method, path, body, Backend.accessToken()!!), outSer)
+        if (res.status.value == 401 && Backend.renewSession()) {
+            val fresh = Backend.accessToken() ?: throw DataError("Sign in first", status = 401)
+            return answer(path, send(method, path, body, fresh), outSer)
+        }
         return answer(path, res, outSer)
     }
 

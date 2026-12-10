@@ -110,7 +110,7 @@ class MapModelTest {
             val mine = mapOf("bg" to p.bg, "fg" to p.fg, "muted" to p.muted, "faint" to p.faint, "fail" to p.fail, "ok" to p.ok)
             for ((k, v) in t) assertEquals("$name $k", v.jsonPrimitive.content.lowercase(), mine.getValue(k).lowercase())
             val ink = mapInk(p)
-            for (mark in listOf(ink.note, ink.failed, ink.link, ink.parent, ink.derived, p.ok)) {
+            for (mark in listOf(ink.note, ink.success, ink.failed, ink.link, ink.parent, ink.derived, p.ok)) {
                 assertTrue("$name mark $mark: ${contrastRatio(mark, p.bg)}", contrastRatio(mark, p.bg) >= markMin)
             }
             for (text in listOf(ink.label, ink.untitled)) assertTrue("$name text $text", contrastRatio(text, p.bg) >= textMin)

@@ -202,9 +202,9 @@ fun RunOutputs(items: List<OutputItem>, notes: List<String>, files: OutputFiles,
         items.forEachIndexed { i, item ->
             val label = outputLabel(item) + if (!item.isTable && item.title.isNotEmpty()) " · ${item.title}" else ""
             val open = onOpen?.let { o -> Modifier.plainClick { o(i) } } ?: Modifier
-            Column(Modifier.fillMaxWidth().then(open).testTag("output-$i")) {
+            Column(Modifier.fillMaxWidth().then(if (item.isTable) Modifier else open).testTag("output-$i")) {
                 Preview(item, files)
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (item.isTable) open else Modifier), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, Modifier.weight(1f), style = mono12, color = t.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (onOpen != null) Text("Open", style = Type.xs, color = t.muted)
                 }

@@ -287,9 +287,9 @@ fun arrowHead(from: Pt, tip: Pt, size: Double = 7.0): List<Pt> {
  * The map's inks from a palette, as the fixture's marks and edgeStyle name them. Marks and
  * lines need 3:1 on the background (WCAG 1.4.11), labels 4.5:1 (1.4.3); MapModelTest checks both themes.
  */
-data class MapInk(val note: String, val failed: String, val link: String, val parent: String, val derived: String, val label: String, val untitled: String)
+data class MapInk(val note: String, val success: String, val failed: String, val link: String, val parent: String, val derived: String, val label: String, val untitled: String)
 
-fun mapInk(p: Palette) = MapInk(note = p.fg, failed = p.fail, link = p.muted, parent = p.faint, derived = p.fg, label = p.fg, untitled = p.muted)
+fun mapInk(p: Palette) = MapInk(note = p.fg, success = p.ok, failed = p.fail, link = p.muted, parent = p.faint, derived = p.fg, label = p.fg, untitled = p.muted)
 
 /** Width and dash (on, off) of an edge kind, in dp. */
 fun edgeWidth(kind: EdgeKind) = if (kind == EdgeKind.Derived) 1.5 else 1.0

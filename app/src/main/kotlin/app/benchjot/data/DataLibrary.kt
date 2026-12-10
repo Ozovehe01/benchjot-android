@@ -55,7 +55,7 @@ object DataLibrary {
 
     suspend fun place(context: Context, code: String, status: (String) -> Unit) = withContext(Dispatchers.IO) {
         val me = runCatching { Backend.userId() }.getOrNull() ?: return@withContext
-        val items = runCatching { bucket.list(me) }.getOrNull() ?: return@withContext
+        val items = runCatching { bucket.list(me) { limit = 1000 } }.getOrNull() ?: return@withContext
         val sizes = items.associate { it.name to ((it.metadata?.get("size")?.toString()?.toLongOrNull()) ?: -1L) }
         val names = datasetsIn(code, sizes.keys.filter { it.isNotBlank() && !it.startsWith(".") })
         if (names.isEmpty()) return@withContext
