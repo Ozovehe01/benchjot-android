@@ -85,7 +85,7 @@ data class Usage(
     @kotlinx.serialization.SerialName("ai_credits_month") val aiCreditsMonth: Double = 0.0,
     @kotlinx.serialization.SerialName("ai_month_resets_at") val aiMonthResetsAt: String? = null,
     @kotlinx.serialization.SerialName("server_runs_24h") val gpuRuns24h: Int = 0,
-    @kotlinx.serialization.SerialName("ai_per_day") val aiPerDay: Int = 50,
+    @kotlinx.serialization.SerialName("ai_per_day") val aiPerDay: Int = 70,
     @kotlinx.serialization.SerialName("ai_credits_per_month") val aiCreditsPerMonth: Int = 1000,
     @kotlinx.serialization.SerialName("gpu_runs_per_day") val gpuRunsPerDay: Int = 10,
 )

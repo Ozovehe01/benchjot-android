@@ -29,7 +29,7 @@ A note holds what you planned, your code, what it printed and drew, and whether 
 - The Research Map shows how notes, sub-notes, links and attempts connect.
 - Notes, Figures, Data, Models and Map are tabs along the bottom; Settings is your initial at the top right.
 
-Fix and the Assistant run on Claude (Sonnet by default, or Haiku, chosen under the chat box or in Settings), included, with no key of your own: 50 AI requests a day and 1,000 credits (US$10 of Claude usage) a month per person.
+Fix and the Assistant run on Claude (Sonnet by default, or Haiku, chosen under the chat box or in Settings), included, with no key of your own: 70 AI requests a day and 1,000 credits (US$10 of Claude usage) a month per person.
 
 ## How it's built
 
@@ -70,7 +70,7 @@ Fonts: Newsreader, Inter and JetBrains Mono, under the SIL Open Font License. Li
 
 - Not on the Play Store; you install the APK yourself.
 - The download is large because Python and its science packages are built in, so everything works offline.
-- AI is limited per account to 50 requests a day (each Assistant step, Fix or look at a figure is one) and 1,000 credits a month (a credit is one US cent of what Claude charged).
+- AI is limited per account to 70 requests a day (each Assistant step, Fix or look at a figure is one) and 1,000 credits a month (a credit is one US cent of what Claude charged).
 
 ## License
 
