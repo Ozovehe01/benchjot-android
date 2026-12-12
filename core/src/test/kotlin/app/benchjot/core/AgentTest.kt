@@ -183,6 +183,13 @@ class AgentTest {
 
     // ------------------------------------------------------------------ the loop
 
+    @Test fun aRunFailingOnAChangedLibraryApiIsToldToCheckTheSignature() {
+        val drift = runReport(1, cell("a", "train()", run(RunOutcome.Error, errorLine = "TypeError: TrainingArguments.__init__() got an unexpected keyword argument 'evaluation_strategy'")))
+        assertTrue(drift.contains("library API that changed"))
+        val none = runReport(1, cell("a", "x", run(RunOutcome.Error, errorLine = "AttributeError: 'NoneType' object has no attribute 'shape'")))
+        assertTrue(!none.contains("library API that changed"))
+    }
+
     private fun run(outcome: RunOutcome, stdout: String = "", errorLine: String? = null, ms: Long = 300) =
         LastRun(outcome, stdout, "", errorLine, null, ms, "browser", "h", "2026-11-19T10:00:00.000Z")
     private fun cell(id: String, content: String, lastRun: LastRun? = null) =

@@ -357,6 +357,9 @@ fun timeoutAdvice(code: String): String {
     return "It hit $limit. Don't run it again unchanged. From its output, work out the time per step (epoch, batch, iteration) and the steps it needs, then predict again from those real numbers and give run_cell \"minutes\" (the limit becomes twice it plus the setup; a server run allows nearly a day), or make the work fit: fewer epochs, a sample, a smaller model, or checkpoints in /lab and a run that resumes from the latest. Say your estimate."
 }
 
+private val API_DRIFT = Regex("""unexpected keyword argument|has no attribute|no longer|got multiple values for argument|missing \d+ required positional argument|is deprecated and (?:was|has been) removed|cannot import name""")
+private val BUILTIN_ATTR = Regex("""'(?:NoneType|list|dict|str|int|float|tuple|bool)' object has no attribute""")
+
 fun runReport(n: Int, s: Cell): String {
     val run = s.lastRun ?: return "Cell $n ran, but its result wasn't saved, so there is nothing to read."
     val secs = if (run.ms >= 1000) "${seconds(run.ms)} s" else "${run.ms} ms"
@@ -375,6 +378,9 @@ fun runReport(n: Int, s: Cell): String {
         if (cell.runNotes.isNotEmpty()) add("Notes from the run: ${cell.runNotes.joinToString(" ")}")
         cell.tables.firstOrNull()?.let(::add)
         if (cell.error.isNotBlank()) add(tailBlock("Error", cell.error, room / 2))
+        // As the web's runReport: an error from calling a library the way an older version did.
+        if (run.outcome == RunOutcome.Error && API_DRIFT.containsMatchIn(cell.error) && !BUILTIN_ATTR.containsMatchIn(cell.error))
+            add("This looks like a library API that changed: the server's library versions are newer than many examples (the library guide lists them). Check the real signature (inspect.signature or help) in a short run before fixing.")
         if (run.outcome == RunOutcome.Ok && cell.stdout.isBlank() && cell.produced.isEmpty()) add("It printed nothing.")
         // How much of its limit it used: what the next prediction is calibrated by.
         val limit = timeoutLine(s.content)
