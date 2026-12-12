@@ -1536,6 +1536,12 @@ def _begin(out_dir, globals_, vectors):
     g.setdefault("log", log)
     g.setdefault("save_data", save_data)
     g.setdefault("input", _no_input)
+    # Also for the code's own modules (a helper file in /lab it imports): they don't see the cell's
+    # globals, so log() there was a NameError. A module's own name of the same kind still wins.
+    import builtins
+    for name, fn in (("display", display), ("log", log), ("save_data", save_data)):
+        if not hasattr(builtins, name):
+            setattr(builtins, name, fn)
     return cwd, _scan(cwd), g
 
 
