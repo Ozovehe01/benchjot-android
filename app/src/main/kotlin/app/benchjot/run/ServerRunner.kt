@@ -23,10 +23,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Server runs, as the web's server-client: Python goes to the background (POST /api/runs; it may
- * outlast the screen, up to an hour) and is followed by asking GET /api/runs/{id} until it ends,
- * with "Starting server · 0:25" / "Running · 0:42 · <latest line>" meanwhile; other languages wait
- * for their result (/api/run). Stop asks the server to stop the run. Every callback is on the
+ * Server runs, as the web's server-client: every language goes to the background (POST /api/runs;
+ * it may outlast the screen, as long as its # timeout: line says) and is followed by asking
+ * GET /api/runs/{id} until it ends, with "Starting server · 0:25" / "Running · 0:42 · <latest line>"
+ * meanwhile; a language the server doesn't run still waits for /api/run's answer. Stop asks the server to stop the run. Every callback is on the
  * caller's scope (the main thread for a screen).
  */
 object ServerRunner {

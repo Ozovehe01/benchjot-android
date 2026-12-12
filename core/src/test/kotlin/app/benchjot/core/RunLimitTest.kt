@@ -26,6 +26,6 @@ class RunLimitTest {
 
     @Test fun aTimeoutSaysTheLimitItHit() {
         assertTrue(timeoutAdvice("# timeout: 30m\ntrain()").contains("the 30 min its # timeout: line asked for"))
-        assertTrue(timeoutAdvice("train()").contains("1 hour for server Python"))
+        assertTrue(timeoutAdvice("train()").contains("1 hour on the server"))
     }
 }

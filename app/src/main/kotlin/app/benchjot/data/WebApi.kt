@@ -31,7 +31,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 // The web app's API routes, called with the user's Supabase access token as a Bearer header:
-// /api/run (a server run the request waits for), /api/runs (Python in the background, up to an hour,
+// /api/run (a server run the request waits for), /api/runs (every server language in the background, up to a day,
 // followed by GET /api/runs/{id}, stopped by DELETE), /api/fix and /api/assistant (on the user's own
 // connected AI), and /api/agent (one step of the voice agent; the
 // words themselves come from the phone's own speech recognition, voice/Speech.kt). The server checks every limit (the day's GPU runs); the app shows its answer.

@@ -353,8 +353,8 @@ private fun trimZero(v: Double): String = "%.1f".format(java.util.Locale.US, v).
 /** What a run that ran out of time tells the agent: the limit it hit, and how to get the work through (the web's timeoutAdvice). */
 fun timeoutAdvice(code: String): String {
     val asked = timeoutLine(code)
-    val limit = if (asked != null) "the ${limitText(asked)} its # timeout: line asked for" else "the default limit (it had no # timeout: line: 1 hour for server Python, 4 minutes for other server languages)"
-    return "It hit $limit. Don't run it again unchanged. From its output, work out the time per step (epoch, batch, iteration) and the steps it needs, then predict again from those real numbers and give run_cell \"minutes\" (the limit becomes twice it plus the setup; server Python allows nearly a day), or make the work fit: fewer epochs, a sample, a smaller model, or checkpoints in /lab and a run that resumes from the latest. Say your estimate."
+    val limit = if (asked != null) "the ${limitText(asked)} its # timeout: line asked for" else "the default limit (it had no # timeout: line: 1 hour on the server)"
+    return "It hit $limit. Don't run it again unchanged. From its output, work out the time per step (epoch, batch, iteration) and the steps it needs, then predict again from those real numbers and give run_cell \"minutes\" (the limit becomes twice it plus the setup; a server run allows nearly a day), or make the work fit: fewer epochs, a sample, a smaller model, or checkpoints in /lab and a run that resumes from the latest. Say your estimate."
 }
 
 fun runReport(n: Int, s: Cell): String {

@@ -50,7 +50,7 @@ ZeroDivisionError: division by zero"""
         assertEquals(RunResult(RunOutcome.Ok, null, 4_000, "r1"), r)
         assertEquals(RunOutcome.Stopped, backgroundResult(run.copy(status = "stopped"), t0 + 1_000).second.outcome)
         assertEquals("The server run ended without sending its result.", backgroundResult(run.copy(status = "failed"), t0).second.error?.text)
-        assertTrue(runsInBackground("python") && !runsInBackground("r"))
+        assertTrue(runsInBackground("python") && runsInBackground("r") && runsInBackground("c") && !runsInBackground("javascript"))
     }
 
     @Test fun summaries() {

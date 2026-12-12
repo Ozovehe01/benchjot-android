@@ -189,8 +189,8 @@ fun backgroundResult(run: BackgroundRun, now: Long = System.currentTimeMillis())
     return chunks to r.copy(serverRunId = run.id)
 }
 
-/** Which server runs go to the background (they may outlast the screen, up to an hour): Python, as on the web. */
-fun runsInBackground(language: String) = language == "python"
+/** Which server runs go to the background (they may outlast the screen, as long as their # timeout: line says): all of them, as on the web. */
+fun runsInBackground(language: String) = runsOnServer(language)
 
 // ------------------------------------------------------------------ last run (cells.last_run)
 @Serializable
