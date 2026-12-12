@@ -234,7 +234,7 @@ fun AgentItemView(item: AgentItem, session: AgentSession) {
         )
         if (s is AgentState.Working) {
             s.plan?.let { PlanList(it, working = true) }
-            narration.lastOrNull()?.let { Text(it, style = Type.sm, color = t.muted) }
+            narration.lastOrNull()?.let { NarrationWithReferee(it) }
             // Before its first words: the shape of the reply that's coming, not a spinner.
             if (narration.isEmpty() && actions.isEmpty() && s.plan == null) SkeletonLines()
             Activity(actions)
@@ -293,11 +293,11 @@ fun Finished(
             }
             if (open) Column(Modifier.padding(start = 6.dp).leftLine(t.line).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 plan?.let { PlanList(it, working = false) }
-                narration.forEach { Text(it, style = Type.sm, color = t.muted) }
+                narration.forEach { NarrationWithReferee(it) }
                 Activity(actions)
             }
         }
-        if (answer.isNotEmpty()) Text(answer, style = Type.body, color = t.fg)
+        if (answer.isNotEmpty()) AnswerWithReferee(answer)
         extra()
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (answer.isNotEmpty()) IconTap(Icons.Copy, "Copy") { onCopy(answer) }
@@ -369,49 +369,96 @@ private fun ActivityRow(a: app.benchjot.core.AgentAction) {
 /** Details shown as a card with a button, not opened from the row. */
 private val CARDS = setOf("proposal", "delete_data")
 
+/** The frame the Assistant's asks share (the web's AskCard): a titled card, its body, and its buttons. */
+@Composable
+private fun AskCard(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, aside: String? = null, body: @Composable () -> Unit, actions: @Composable () -> Unit) {
+    Column(
+        Modifier.padding(start = 22.dp, top = 4.dp, bottom = 8.dp).fillMaxWidth()
+            .background(t.raise, RoundedCornerShape(10.dp)).border(1.dp, t.line, RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 12.dp)
+            .semantics { contentDescription = label },
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BjIcon(icon, tint = t.muted, size = 14.dp)
+            Text(title, style = Type.xs, color = t.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            aside?.let { Text(it, style = Type.xs, color = t.faint, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        body()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
+    }
+}
+
+/** A button in an ask card: filled for the main step, outlined otherwise. */
+@Composable
+private fun AskButton(text: String, filled: Boolean = false, enabled: Boolean = true, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(6.dp))
+            .then(if (filled) Modifier.background(t.fg) else Modifier.border(1.dp, t.line, RoundedCornerShape(6.dp)))
+            .plainClick(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        icon?.let { BjIcon(it, tint = if (filled) t.bg else t.fg, size = 14.dp) }
+        Text(text, style = Type.sm, color = if (filled) t.bg else t.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun TapFailed(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        BjIcon(Icons.X, tint = t.fail, size = 14.dp)
+        Text(text, style = Type.xs, color = t.fg)
+    }
+}
+
 /**
- * A Data file the agent asked to delete (the web's DeleteDataCard): nothing is deleted until the user taps Delete.
+ * A Data file the agent asked to delete (the web's DeleteDataCard): nothing is deleted until the user
+ * taps Delete; Keep it says no. Neutral, not red: red means something failed.
  */
 @Composable
 private fun DeleteDataCard(name: String, size: Long) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var state by androidx.compose.runtime.remember { mutableStateOf("idle") }
-    val mb = if (size >= 1_048_576) "%.1f MB".format(java.util.Locale.US, size / 1_048_576.0) else "${Math.round(size / 1024.0)} KB"
-    Column(
-        Modifier.padding(start = 22.dp, top = 4.dp, bottom = 8.dp).fillMaxWidth()
-            .background(t.raise, RoundedCornerShape(10.dp)).border(1.dp, t.line, RoundedCornerShape(10.dp)).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Delete $name ($mb) from your Data library? It can't be undone.", style = Type.xs, color = t.muted)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(6.dp)).border(1.dp, t.line, RoundedCornerShape(6.dp))
-                    .plainClick(enabled = state == "idle" || state == "failed") {
-                        state = "working"
-                        scope.launch {
-                            state = try { app.benchjot.data.DataLibrary.remove(name); "deleted" }
-                            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { "failed" }
-                        }
-                    }.padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (state == "deleted") BjIcon(Icons.Check, tint = t.ok, size = 14.dp)
-                Text(when (state) { "deleted" -> "Deleted"; "working" -> "Deleting…"; else -> "Delete $name" }, style = Type.sm, color = t.fg)
-            }
-            if (state == "failed") Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                BjIcon(Icons.X, tint = t.fail, size = 14.dp)
-                Text("It couldn’t be deleted. Try again.", style = Type.xs, color = t.fg)
-            }
+    val mb = if (size >= 1_048_576) "%.1f MB".format(java.util.Locale.US, size / 1_048_576.0) else "${maxOf(1L, Math.round(size / 1024.0))} KB"
+    if (state == "deleted" || state == "kept") {
+        Row(Modifier.padding(start = 22.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (state == "deleted") BjIcon(Icons.Check, tint = t.ok, size = 14.dp) else BjIcon(Icons.X, tint = t.faint, size = 14.dp)
+            Text(if (state == "deleted") "Deleted $name from your Data library." else "Kept $name. Nothing was deleted.", style = Type.xs, color = t.muted)
         }
+        return
     }
+    AskCard(
+        label = "Delete $name from your Data library?", icon = Icons.Trash, title = "The Assistant asks to delete a file",
+        body = {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(t.bg).border(1.dp, t.line, RoundedCornerShape(6.dp)).padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                BjIcon(Icons.Database, tint = t.muted, size = 16.dp)
+                Text(name, style = Type.sm.copy(fontFamily = Type.mono), color = t.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(mb, style = Type.xs, color = t.faint)
+            }
+            Text("Cells that open it by name won’t find it any more. This can’t be undone.", style = Type.xs, color = t.muted)
+        },
+        actions = {
+            AskButton(if (state == "working") "Deleting…" else "Delete $name", icon = Icons.Trash, enabled = state != "working") {
+                state = "working"
+                scope.launch {
+                    state = try { app.benchjot.data.DataLibrary.remove(name); "deleted" }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { "failed" }
+                }
+            }
+            AskButton("Keep it", enabled = state != "working") { state = "kept" }
+            if (state == "failed") TapFailed("It couldn’t be deleted. Try again.")
+        },
+    )
 }
 
 /** How a change proposed to another note is applied on the user's tap: "applied", or "already" when that note holds it. Provided by the note screen. */
 val LocalApplyProposal = androidx.compose.runtime.staticCompositionLocalOf<(suspend (app.benchjot.core.NoteProposal) -> String)?> { null }
 
 /**
- * A change proposed to another note (the web's ProposalCard): what would be added and where, with
- * Apply. Nothing changes there until the user taps it; a second tap never adds it twice.
+ * A change proposed to another note (the web's ProposalCard): what would be added and where, shown as
+ * an insertion, with Apply. Nothing changes there until the user taps it; a second tap never adds it twice.
  */
 @Composable
 private fun ProposalCard(p: app.benchjot.core.NoteProposal) {
@@ -419,31 +466,30 @@ private fun ProposalCard(p: app.benchjot.core.NoteProposal) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var state by androidx.compose.runtime.remember { mutableStateOf("idle") }
     val done = state == "applied" || state == "already"
-    Column(
-        Modifier.padding(start = 22.dp, top = 4.dp, bottom = 8.dp).fillMaxWidth()
-            .background(t.raise, RoundedCornerShape(10.dp)).border(1.dp, t.line, RoundedCornerShape(10.dp)).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Proposed for ${p.title}, ${if (p.after.isNotEmpty()) "under “${p.after}”" else "at the end"}:", style = Type.xs, color = t.muted)
-        Box(Modifier.heightIn(max = 200.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) { Text(p.text, style = Type.sm, color = t.fg) }
-        if (apply != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(6.dp)).border(1.dp, t.line, RoundedCornerShape(6.dp))
-                    .plainClick(enabled = state != "working" && !done) {
-                        state = "working"
-                        scope.launch { state = try { apply(p) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { "failed" } }
-                    }.padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (done) BjIcon(Icons.Check, tint = t.ok, size = 14.dp)
-                Text(if (done) (if (state == "already") "Already in that note" else "Applied") else if (state == "working") "Applying…" else "Apply to ${p.title}", style = Type.sm, color = t.fg)
+    AskCard(
+        label = "Proposed change to ${p.title}", icon = Icons.Pen, title = "Proposed for ${p.title}",
+        aside = if (p.after.isNotEmpty()) "under “${p.after}”" else "at the end",
+        body = {
+            // An insertion, as in a diff: the bar marks what's new.
+            Box(
+                Modifier.fillMaxWidth().heightIn(max = 220.dp).leftLine(t.ok).padding(start = 12.dp)
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                    .semantics { contentDescription = "What would be added" },
+            ) { Text(p.text, style = Type.sm, color = t.fg) }
+        },
+        actions = {
+            if (apply != null) {
+                if (done) Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BjIcon(Icons.Check, tint = t.ok, size = 14.dp)
+                    Text(if (state == "already") "Already in that note" else "Applied", style = Type.sm, color = t.fg)
+                } else AskButton(if (state == "working") "Applying…" else "Apply to ${p.title}", filled = true, enabled = state != "working") {
+                    state = "working"
+                    scope.launch { state = try { apply(p) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { "failed" } }
+                }
+                if (state == "failed") TapFailed("It couldn’t be applied. Try again.")
             }
-            if (state == "failed") Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                BjIcon(Icons.X, tint = t.fail, size = 14.dp)
-                Text("It couldn’t be applied. Try again.", style = Type.xs, color = t.fg)
-            }
-        }
-    }
+        },
+    )
 }
 
 /** The plan as a checklist: finished steps ticked, the one it's on turning (while it works), the rest waiting. */
