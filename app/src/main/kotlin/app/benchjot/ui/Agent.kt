@@ -324,7 +324,7 @@ private fun ActivityRow(a: app.benchjot.core.AgentAction) {
     var open by androidx.compose.runtime.remember { mutableStateOf(false) }
     Column {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 32.dp).clip(RoundedCornerShape(6.dp)).plainClick(enabled = a.detail != null && a.detail?.kind != "proposal") { open = !open },
+            Modifier.fillMaxWidth().heightIn(min = 32.dp).clip(RoundedCornerShape(6.dp)).plainClick(enabled = a.detail != null && a.detail?.kind !in CARDS) { open = !open },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (a.tone) {
@@ -333,10 +333,11 @@ private fun ActivityRow(a: app.benchjot.core.AgentAction) {
                 else -> Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(5.dp).background(t.faint, androidx.compose.foundation.shape.CircleShape)) }
             }
             Text(a.text, style = Type.code, color = t.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (a.detail != null && a.detail?.kind != "proposal") BjIcon(Icons.Chevron, tint = t.faint, size = 12.dp, modifier = Modifier.rotate(if (open) 90f else 0f))
+            if (a.detail != null && a.detail?.kind !in CARDS) BjIcon(Icons.Chevron, tint = t.faint, size = 12.dp, modifier = Modifier.rotate(if (open) 90f else 0f))
         }
         val d = a.detail
         if (d?.kind == "proposal") ProposalCard(app.benchjot.core.NoteProposal(d.noteId, d.title, d.after, d.text))
+        else if (d?.kind == "delete_data") DeleteDataCard(d.text, d.size)
         else if (open && d != null) Box(
             Modifier.padding(start = 22.dp, top = 4.dp, bottom = 8.dp).fillMaxWidth().heightIn(max = 280.dp)
                 .background(t.raise, RoundedCornerShape(10.dp)).border(1.dp, t.line, RoundedCornerShape(10.dp))
@@ -360,6 +361,46 @@ private fun ActivityRow(a: app.benchjot.core.AgentAction) {
                 }
                 "text" -> Text(d.text, style = Type.sm, color = t.fg)
                 else -> Text(d.text, style = Type.code, color = t.fg)
+            }
+        }
+    }
+}
+
+/** Details shown as a card with a button, not opened from the row. */
+private val CARDS = setOf("proposal", "delete_data")
+
+/**
+ * A Data file the agent asked to delete (the web's DeleteDataCard): nothing is deleted until the user taps Delete.
+ */
+@Composable
+private fun DeleteDataCard(name: String, size: Long) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var state by androidx.compose.runtime.remember { mutableStateOf("idle") }
+    val mb = if (size >= 1_048_576) "%.1f MB".format(java.util.Locale.US, size / 1_048_576.0) else "${Math.round(size / 1024.0)} KB"
+    Column(
+        Modifier.padding(start = 22.dp, top = 4.dp, bottom = 8.dp).fillMaxWidth()
+            .background(t.raise, RoundedCornerShape(10.dp)).border(1.dp, t.line, RoundedCornerShape(10.dp)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("Delete $name ($mb) from your Data library? It can't be undone.", style = Type.xs, color = t.muted)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(6.dp)).border(1.dp, t.line, RoundedCornerShape(6.dp))
+                    .plainClick(enabled = state == "idle" || state == "failed") {
+                        state = "working"
+                        scope.launch {
+                            state = try { app.benchjot.data.DataLibrary.remove(name); "deleted" }
+                            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { "failed" }
+                        }
+                    }.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (state == "deleted") BjIcon(Icons.Check, tint = t.ok, size = 14.dp)
+                Text(when (state) { "deleted" -> "Deleted"; "working" -> "Deleting…"; else -> "Delete $name" }, style = Type.sm, color = t.fg)
+            }
+            if (state == "failed") Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                BjIcon(Icons.X, tint = t.fail, size = 14.dp)
+                Text("It couldn’t be deleted. Try again.", style = Type.xs, color = t.fg)
             }
         }
     }

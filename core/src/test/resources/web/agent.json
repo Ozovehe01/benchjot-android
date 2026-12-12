@@ -2732,7 +2732,7 @@
       "maxTries": 6,
       "limitTries": 2,
       "maxLimitWaitS": 120,
-      "maxSteps": 24
+      "maxSteps": 40
     },
     "checks": {
       "nudges": 3,

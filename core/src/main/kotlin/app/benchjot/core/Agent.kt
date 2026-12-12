@@ -57,7 +57,7 @@ data class AgentCall(
     /** read_note / ask_note: the note's reference from find_notes ("N2"), and ask_note's question. */
     val note: String? = null,
     val question: String? = null,
-    /** save_data: the file's https address, and the name to keep it under ('' for the address's own). */
+    /** save_data: the file's https address (delete_data: [name] alone), and the name to keep it under ('' for the address's own). */
     val url: String? = null,
     val name: String? = null,
     /** find_models: a Hugging Face task ('' for any). get_model: the model's id (owner/name). */
@@ -187,7 +187,7 @@ object AgentPatience {
     const val MAX_TRIES = 6
     const val LIMIT_TRIES = 2
     const val MAX_LIMIT_WAIT_S = 120
-    const val MAX_STEPS = 24
+    const val MAX_STEPS = 40
 }
 
 /** Seconds to wait before asking again, or null when waiting won't help (a refusal, a daily limit). */
@@ -276,6 +276,7 @@ fun AgentAction.kept() = KeptAction(text, tone, cellId, detail?.let { d ->
         "code" -> KeptDetail("code", language = d.language, code = d.text)
         "diff" -> KeptDetail("diff", before = d.before, after = d.text)
         "proposal" -> KeptDetail("proposal", text = d.text, noteId = d.noteId, title = d.title, after = d.after)
+        "delete_data" -> KeptDetail("delete_data", name = d.text, size = d.size)
         else -> KeptDetail(d.kind, text = d.text)
     }
 })
@@ -284,6 +285,7 @@ fun KeptAction.shown() = AgentAction(text, tone, cellId, detail?.let { d ->
         "code" -> ActionDetail("code", d.code.orEmpty(), language = d.language.orEmpty())
         "diff" -> ActionDetail("diff", d.after.orEmpty(), before = d.before.orEmpty())
         "proposal" -> ActionDetail("proposal", d.text.orEmpty(), noteId = d.noteId.orEmpty(), title = d.title.orEmpty(), after = d.after.orEmpty())
+        "delete_data" -> ActionDetail("delete_data", d.name.orEmpty(), size = d.size ?: 0)
         else -> ActionDetail(d.kind, d.text.orEmpty())
     }
 })
@@ -343,6 +345,8 @@ data class ActionDetail(
     val noteId: String = "",
     val title: String = "",
     val after: String = "",
+    /** "delete_data": the file's size in bytes (its name is [text]). */
+    val size: Long = 0,
 )
 
 /** One thing done in the note: a line, whether it went well ("ok", "fail" or "plain"), the cell it's about, and what it looks like opened. */
@@ -523,7 +527,7 @@ fun notData(url: String, name: String = ""): Boolean {
     return u.host == "github.com" && !Regex("""/(raw|releases/download)/""").containsMatchIn(u.path.orEmpty()) && !Regex("""(^|&)raw=(true|1)""").containsMatchIn(u.query.orEmpty())
 }
 
-/** list_data, save_data and find_datasets (the web's dataCall): what goes back to the agent, and the line the user reads. */
+/** list_data, save_data, delete_data and find_datasets (the web's dataCall): what goes back to the agent, and the line the user reads. */
 private suspend fun dataCall(call: AgentCall, data: AgentData?): Pair<String, AgentAction> {
     if (data == null) return "The Data library can't be reached here." to AgentAction("Data library not reachable", "fail")
     when (call.tool) {
@@ -532,6 +536,13 @@ private suspend fun dataCall(call: AgentCall, data: AgentData?): Pair<String, Ag
             val lines = files.map { (n, sz) -> "- $n (${sizeText(sz)})" }
             return (if (files.isEmpty()) "The Data library is empty." else "The Data library (a cell that names a file in quotes, like pd.read_csv(\"${files[0].first}\"), finds it in its working folder):\n${lines.joinToString("\n")}") to
                 AgentAction("Looked in Data · ${files.size} file${if (files.size == 1) "" else "s"}", "plain", detail = if (lines.isEmpty()) null else ActionDetail("text", lines.joinToString("\n")))
+        }
+        "delete_data" -> {
+            val want = call.name.orEmpty().trim()
+            val file = data.list().firstOrNull { it.first == want }
+                ?: return "There's no file \"${call.name.orEmpty()}\" in the Data library: call list_data for the exact names." to AgentAction("No ${call.name.orEmpty()} in Data", "plain")
+            return "Asked the user to delete ${file.first} (${sizeText(file.second)}) from the Data library. Nothing is deleted until they tap Delete; say in your answer which file and why, and don't count on the space until they do." to
+                AgentAction("Asked to delete ${file.first} from Data", "plain", detail = ActionDetail("delete_data", file.first, size = file.second))
         }
         "find_datasets" -> {
             val q = call.query.orEmpty().trim()
@@ -735,6 +746,7 @@ private fun doingText(call: AgentCall): String = when (call.tool) {
     "propose_change" -> "Proposing a change…"
     "list_data" -> "Looking in your Data library…"
     "save_data" -> "Saving the file to Data…"
+    "delete_data" -> "Asking to delete a Data file…"
     "find_datasets" -> "Searching for datasets…"
     "find_models" -> "Searching Hugging Face for models…"
     "list_models" -> "Looking in your lab…"
@@ -816,7 +828,7 @@ suspend fun makeCall(call: AgentCall, note: AgentNote, undo: AgentUndo, reach: R
         }
         call.tool == "write_note" || call.tool == "replace_note" -> noteCall(call, note, undo)
         call.tool == "find_notes" || call.tool == "read_note" || call.tool == "ask_note" || call.tool == "propose_change" -> notesCall(call, reach)
-        call.tool == "list_data" || call.tool == "save_data" || call.tool == "find_datasets" -> dataCall(call, note.data)
+        call.tool == "list_data" || call.tool == "save_data" || call.tool == "delete_data" || call.tool == "find_datasets" -> dataCall(call, note.data)
         call.tool in MODEL_TOOLS -> modelCall(call, note.models, gpuOk)
         else -> {
             val cells = note.read().third

@@ -47,6 +47,19 @@ class AgentDataTest {
         assertEquals("fail", refused.second.tone)
         assertEquals("The Data library can't be reached here.", makeCall(AgentCall("list_data"), noteWith(null), AgentUndo()).first)
     }
+
+    @Test fun deleteDataOnlyAsks() = runTest {
+        val lib = Lib()
+        val note = noteWith(lib)
+        val r = makeCall(AgentCall("delete_data", name = "iris.csv"), note, AgentUndo())
+        assertTrue(r.first.contains("Nothing is deleted until they tap Delete"))
+        assertEquals(ActionDetail("delete_data", "iris.csv", size = 4551L), r.second.detail)
+        assertEquals(r.second.detail, r.second.kept().shown().detail)
+        val missing = makeCall(AgentCall("delete_data", name = "nope.csv"), note, AgentUndo())
+        assertEquals(null, missing.second.detail)
+        assertTrue(missing.first.contains("list_data"))
+        assertTrue(lib.saved.isEmpty())
+    }
 }
 
 class NotDataTest {

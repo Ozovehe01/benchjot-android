@@ -289,6 +289,10 @@ data class KeptDetail(
     val noteId: String? = null,
     val title: String? = null,
     val applied: Boolean? = null,
+    /** "delete_data": the file asked to be deleted, its size in bytes, and whether the user deleted it. */
+    val name: String? = null,
+    val size: Long? = null,
+    val deleted: Boolean? = null,
 )
 
 @Serializable
