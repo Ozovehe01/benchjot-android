@@ -380,7 +380,7 @@ fun runReport(n: Int, s: Cell): String {
         if (cell.error.isNotBlank()) add(tailBlock("Error", cell.error, room / 2))
         // As the web's runReport: an error from calling a library the way an older version did.
         if (run.outcome == RunOutcome.Error && API_DRIFT.containsMatchIn(cell.error) && !BUILTIN_ATTR.containsMatchIn(cell.error))
-            add("This looks like a library API that changed: the server's library versions are newer than many examples (the library guide lists them). Check the real signature (inspect.signature or help) in a short run before fixing.")
+            add("This looks like a library API that changed: the server's library versions are newer than many examples (the library guide lists them). Check the real signature with try_code on the server (inspect.signature or help) before fixing.")
         if (run.outcome == RunOutcome.Ok && cell.stdout.isBlank() && cell.produced.isEmpty()) add("It printed nothing.")
         // How much of its limit it used: what the next prediction is calibrated by.
         val limit = timeoutLine(s.content)
@@ -471,7 +471,17 @@ interface AgentNote {
     val data: AgentData? get() = null
     /** The user's models (find_models, list_models, get_model, try_model, download_model, push_model); null where they can't be reached. */
     val models: AgentModels? get() = null
+    /**
+     * The check before a Python run (the web's AgentNote.check): problems that would make it fail at
+     * once (syntax errors, names no line defines), as line and message; empty when it looks runnable.
+     */
+    suspend fun check(code: String): List<Pair<Int, String>> = emptyList()
+    /** try_code: runs throwaway code outside the note and gives back what it printed; null where it can't. */
+    suspend fun scratch(language: String, code: String, where: String): ScratchRun? = null
 }
+
+/** What a try_code run gave (the web's ScratchRun); [where] is "device" or "server". */
+data class ScratchRun(val outcome: RunOutcome, val stdout: String, val stderr: String, val ms: Long, val where: String)
 
 /** The model lab, as the Models screen uses it (the web's ModelLab; the app's /api/lab routes). Each throws with words for the user. */
 interface AgentModels {
@@ -818,6 +828,7 @@ private fun doingText(call: AgentCall): String = when (call.tool) {
     "add_cell" -> "Writing a ${languageConfig(call.language ?: DEFAULT_LANGUAGE).label} cell…"
     "edit_cell" -> "Changing cell ${call.cell}…"
     "delete_cell" -> "Deleting cell ${call.cell}…"
+    "try_code" -> if (call.where == "server") "Trying code on the server…" else "Trying code…"
     "write_note", "replace_note" -> "Writing in the note…"
     else -> "Running cell ${call.cell}…"
 }
@@ -891,6 +902,7 @@ suspend fun makeCall(call: AgentCall, note: AgentNote, undo: AgentUndo, reach: R
         call.tool == "find_notes" || call.tool == "read_note" || call.tool == "ask_note" || call.tool == "propose_change" -> notesCall(call, reach)
         call.tool == "list_data" || call.tool == "save_data" || call.tool == "delete_data" || call.tool == "find_datasets" -> dataCall(call, note.data)
         call.tool in MODEL_TOOLS -> modelCall(call, note.models, gpuOk)
+        call.tool == "try_code" -> tryCode(call, note)
         else -> {
             val cells = note.read().third
             val n = call.cell ?: 0
@@ -909,7 +921,10 @@ suspend fun makeCall(call: AgentCall, note: AgentNote, undo: AgentUndo, reach: R
                     undo.added.remove(cell.id)
                     "Deleted cell $n. The cells after it are numbered one lower now." to AgentAction("Deleted cell $n")
                 }
-                else -> {
+                // Checked before it runs: code that would fail at once (a syntax error, a name from another cell) isn't run.
+                else -> guardRun(note, cell.language, cell.content)?.let { (text, count) ->
+                    "Cell $n wasn't run: $text" to AgentAction("Checked cell $n · not run, $count problem${if (count == 1) "" else "s"}", "fail", cell.id, ActionDetail("text", text))
+                } ?: run {
                     var where = runPlace(cell.language, cell.content, call.where)
                     // The agent's own prediction sets a server run's limit: written into the cell, so the user sees it too.
                     val limited = if (where == "server") call.minutes?.takeIf { it > 0 }?.let { withTimeoutLine(cell.content, it, cell.language) } else null
@@ -953,7 +968,59 @@ suspend fun makeCall(call: AgentCall, note: AgentNote, undo: AgentUndo, reach: R
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
-    "That call failed: ${e.message?.takeIf { it.isNotBlank() } ?: "it didn't work"}" to AgentAction("${doingText(call).removeSuffix("…")} failed", "fail")
+    val why = e.message?.takeIf { it.isNotBlank() } ?: "it didn't work"
+    // The reason goes on the step too, as on the web: "Running cell 3 failed" alone told the user nothing.
+    "That call failed: $why" to AgentAction("${doingText(call).removeSuffix("…")} failed: ${shortLine(why)}", "fail", detail = ActionDetail("text", why))
+}
+
+/** Code refused before a run, once (the web's guarded): the same code asked for again runs anyway, so a wrong check never blocks the work. */
+private val guarded = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+/** The pre-run check (the web's guardRun): the problems in plain words and how many, or null to run it. */
+private suspend fun guardRun(note: AgentNote, language: String, code: String): Pair<String, Int>? {
+    if (language != "python" || code in guarded) return null
+    val problems = runCatching { note.check(code) }.getOrDefault(emptyList())
+    if (problems.isEmpty()) return null
+    if (guarded.size > 200) guarded.clear()
+    guarded += code
+    val lines = problems.joinToString("; ") { (line, message) -> "line $line: $message" }
+    val undefinedName = problems.any { it.second.startsWith("Undefined name") }
+    return "it would fail at once ($lines).${if (undefinedName) " Each cell is its own program in a fresh process: define, import or load the name in this code." else ""} Fix it and run again; if you're sure the check is wrong, run it again unchanged and it runs." to problems.size
+}
+
+/** try_code (the web's tryCode): throwaway code run outside the note, its output read back; nothing in the note changes. */
+private suspend fun tryCode(call: AgentCall, note: AgentNote): Pair<String, AgentAction> {
+    val lang = call.language?.takeIf(::isLanguageId) ?: DEFAULT_LANGUAGE
+    val label = languageConfig(lang).label
+    val code = call.code.orEmpty()
+    val where = if (lang == "python" || lang == "r") call.where ?: "device" else "server"
+    guardRun(note, lang, code)?.let { (text, _) -> return "That code wasn't run: $text" to AgentAction("Checked the code · not run", "fail", detail = ActionDetail("text", text)) }
+    val run = note.scratch(lang, code, where) ?: return "try_code can't run here; put the code in a cell and run it." to AgentAction("Couldn’t try code here", "fail")
+    val on = if (run.where == "server") " on the server" else ""
+    val head = when (run.outcome) {
+        RunOutcome.Ok -> "The $label code ran without error$on in ${secs(run.ms)}."
+        RunOutcome.Error -> "The $label code failed$on after ${secs(run.ms)}."
+        RunOutcome.Timeout -> "The $label code ran out of time$on after ${secs(run.ms)}: try_code allows 4 minutes; put longer work in a cell."
+        RunOutcome.Stopped -> "The code was stopped."
+    }
+    val room = AgentLimits.MAX_RESULT_CHARS - head.length - 40
+    val parts = buildList {
+        add(head)
+        if (run.stdout.isNotBlank()) add(tailBlock("Output", run.stdout, (room * 0.6).toInt()))
+        if (run.stderr.isNotBlank()) add(tailBlock(if (run.outcome == RunOutcome.Ok) "Warnings" else "Error", run.stderr, (room * 0.4).toInt()))
+        if (run.outcome == RunOutcome.Ok && run.stdout.isBlank()) add("It printed nothing: print what you want to see.")
+        if (run.outcome == RunOutcome.Error && API_DRIFT.containsMatchIn(run.stderr)) add("This looks like a library API that changed: the server's library versions are newer than many examples (the library guide lists them). Check the real signature (inspect.signature or help) before fixing.")
+    }
+    val result = headCut(parts.joinToString("\n"), AgentLimits.MAX_RESULT_CHARS)
+    val shown = "$code\n\n${result.split("\n").drop(1).joinToString("\n").trim().ifEmpty { head }}"
+    val errorLine = run.stderr.trim().split("\n").lastOrNull { it.isNotBlank() }.orEmpty()
+    val text = when (run.outcome) {
+        RunOutcome.Ok -> "Tried $label code$on · ${secs(run.ms)}"
+        RunOutcome.Error -> "Tried $label code$on · failed${if (errorLine.isNotEmpty()) ": ${shortLine(errorLine)}" else ""}"
+        RunOutcome.Timeout -> "Tried $label code$on · ran out of time"
+        RunOutcome.Stopped -> "Tried $label code$on · stopped"
+    }
+    return result to AgentAction(text, if (run.outcome == RunOutcome.Ok) "ok" else "fail", detail = ActionDetail("output", clip(shown)))
 }
 
 /** write_note and replace_note: the note's text changed, with what Undo needs to take it back. */

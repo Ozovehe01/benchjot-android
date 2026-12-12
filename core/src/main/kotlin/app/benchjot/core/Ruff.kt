@@ -22,7 +22,26 @@ object RuffSettings {
         "--unsafe-fixes", // the web's WASM check reports every fix, unsafe ones too
         "--output-format", "json", "--stdin-filename", "cell.py", "-",
     )
+
+    /**
+     * The check before the Assistant runs Python (the web's guardPython): syntax errors and names no
+     * line defines (each cell is a fresh process), with what every run gets as builtins.
+     */
+    val GUARD = listOf("E9", "F821", "F822")
+    fun guardArgs(): List<String> = listOf(
+        "check", "--isolated", "--no-cache", "--quiet", "--exit-zero",
+        "--line-length", "$LINE_LENGTH", "--select", GUARD.joinToString(","),
+        "--config", "builtins = ['display', 'log', 'save_data']",
+        "--output-format", "json", "--stdin-filename", "cell.py", "-",
+    )
 }
+
+/** Notebook lines (% and !) blanked as the runner does (bj_capture.py _without_magics; the web's withoutMagics). */
+fun withoutMagics(code: String): String = Regex("^(\\s*)([%!].*)$", RegexOption.MULTILINE).replace(code) { "${it.groupValues[1]}pass  # ${it.groupValues[2]}" }
+
+/** The guard's problems as the agent reads them: line and message, a name used many times once, at most 8. */
+fun guardProblems(found: List<RuffDiagnostic>): List<Pair<Int, String>> =
+    found.map { it.location.row to it.message }.distinctBy { it.second }.take(8)
 
 @Serializable
 data class RuffPosition(val row: Int, val column: Int)

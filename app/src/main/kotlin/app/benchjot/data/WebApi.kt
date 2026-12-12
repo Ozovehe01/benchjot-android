@@ -46,7 +46,7 @@ class LimitNotice(message: String, override val retryAfter: Double?) : FriendlyE
 }
 
 @Serializable
-private data class RunBody(val language: String, val code: String)
+private data class RunBody(val language: String, val code: String, val agent: AgentRunBody? = null)
 
 @Serializable
 private data class BackgroundBody(val language: String, val code: String, val cellId: String? = null, val agent: AgentRunBody? = null)
@@ -149,6 +149,10 @@ object WebApi {
 
     suspend fun runOnServer(language: String, code: String): ServerRunResponse =
         post("/api/run", RunBody(language, code), RunBody.serializer(), ServerRunResponse.serializer())
+
+    /** The Assistant's try_code on the server: one short run (/api/run, its 4-minute cap), never on a GPU. */
+    suspend fun scratchOnServer(language: String, code: String): ServerRunResponse =
+        post("/api/run", RunBody(language, code, AgentRunBody(false)), RunBody.serializer(), ServerRunResponse.serializer())
 
     /** Starts a background server run of [cellId]'s code; it goes on if the app closes. */
     suspend fun startRun(language: String, code: String, cellId: String?, agentGpuOk: Boolean? = null): BackgroundRun =

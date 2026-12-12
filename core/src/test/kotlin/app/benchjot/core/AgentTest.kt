@@ -262,7 +262,45 @@ class AgentTest {
         val note = FakeNote(emptyList())
         assertEquals("There is no cell 4; the note has 0 code cells." to AgentAction("No cell 4", "fail"), makeCall(AgentCall.run(4), note, AgentUndo()))
         val broken = object : AgentNote by note { override suspend fun add(language: String, code: String): String = throw IllegalStateException("the new cell didn't appear") }
-        assertEquals("That call failed: the new cell didn't appear" to AgentAction("Writing a Python cell failed", "fail"), makeCall(AgentCall.add("python", "x"), broken, AgentUndo()))
+        assertEquals("That call failed: the new cell didn't appear" to AgentAction("Writing a Python cell failed: the new cell didn't appear", "fail", detail = ActionDetail("text", "the new cell didn't appear")), makeCall(AgentCall.add("python", "x"), broken, AgentUndo()))
+    }
+
+    // try_code and the check before a Python run (the web's agent-try-code.test.ts).
+    @Test fun codeThatWouldFailAtOnceIsntRunThenRunsIfAskedAgain() = runTest {
+        val note = FakeNote(listOf(cell("c1", "print(df_x.head())")))
+        val checked = object : AgentNote by note { override suspend fun check(code: String) = listOf(1 to "Undefined name `df_x`") }
+        val first = makeCall(AgentCall.run(1), checked, AgentUndo())
+        assertEquals(emptyList<String?>(), note.ranWhere)
+        assertTrue(first.first, first.first.startsWith("Cell 1 wasn't run: it would fail at once (line 1: Undefined name `df_x`). Each cell is its own program"))
+        assertEquals("Checked cell 1 · not run, 1 problem", first.second.text)
+        makeCall(AgentCall.run(1), checked, AgentUndo())
+        assertEquals(1, note.ranWhere.size)
+    }
+
+    @Test fun tryCodeRunsOutsideTheNote() = runTest {
+        val note = FakeNote(emptyList())
+        val tried = mutableListOf<Pair<String, String>>()
+        val scratching = object : AgentNote by note {
+            override suspend fun scratch(language: String, code: String, where: String): ScratchRun {
+                tried += language to where
+                return if (language == "julia") ScratchRun(RunOutcome.Error, "", "TypeError: f() got an unexpected keyword argument 'x'", 2000, where)
+                else ScratchRun(RunOutcome.Ok, "Index(['a'])\n", "", 300, where)
+            }
+        }
+        val ok = makeCall(AgentCall("try_code", language = "python", code = "print(1)"), scratching, AgentUndo())
+        val bad = makeCall(AgentCall("try_code", language = "julia", code = "f(x=1)", where = "device"), scratching, AgentUndo())
+        assertEquals(listOf("python" to "device", "julia" to "server"), tried)
+        assertTrue(note.cells.isEmpty() && note.ranWhere.isEmpty())
+        assertTrue(ok.first, ok.first.startsWith("The Python code ran without error in 300 ms.") && "Index(['a'])" in ok.first)
+        assertEquals("Tried Python code · 300 ms", ok.second.text)
+        assertTrue(bad.first, "failed on the server after 2.0 s" in bad.first && "library API that changed" in bad.first)
+        assertEquals("fail", bad.second.tone)
+        assertEquals("That code wasn't run" to "fail", makeCall(AgentCall("try_code", language = "python", code = "x = ("), object : AgentNote by scratching { override suspend fun check(code: String) = listOf(1 to "Expected ')'") }, AgentUndo()).let { it.first.substringBefore(":") to it.second.tone })
+        assertEquals("try_code can't run here; put the code in a cell and run it.", makeCall(AgentCall("try_code", language = "python", code = "print(2)"), note, AgentUndo()).first)
+    }
+
+    @Test fun notebookLinesArentSyntaxErrors() {
+        assertEquals("pass  # %matplotlib inline\nimport x\n  pass  # !pip install y\ns = '%d' % 3", withoutMagics("%matplotlib inline\nimport x\n  !pip install y\ns = '%d' % 3"))
     }
 
     @Test fun theStepCapEndsARequestThatNeverFinishes() = runTest {

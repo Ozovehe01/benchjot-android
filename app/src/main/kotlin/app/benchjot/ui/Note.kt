@@ -287,8 +287,12 @@ private fun Editor(note: Note, nav: NavHostController, openAt: String? = null) {
     var openedAt by remember(note.id) { mutableStateOf(false) }
     val onControls: (String, CellControls?) -> Unit = remember(note.id) { { sid, c -> if (c == null) controls.remove(sid) else controls[sid] = c } }
     fun control(sid: String) = controls[sid] ?: throw IllegalStateException("that cell isn't on the screen")
+    val agentContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val agentNote = remember(note.id) {
         object : AgentNote {
+            // Python checked with Ruff before the agent runs it, and try_code's throwaway runs.
+            override suspend fun check(code: String) = app.benchjot.run.DeviceRunner.ruff(agentContext).let { if (it.available) it.guard(code) else emptyList() }
+            override suspend fun scratch(language: String, code: String, where: String) = app.benchjot.run.Scratch.run(agentContext, language, code, where)
             override val id: String = note.id
             override suspend fun outcome(): String? = outcome?.value
             override suspend fun read(): Triple<String, String, List<Cell>> {

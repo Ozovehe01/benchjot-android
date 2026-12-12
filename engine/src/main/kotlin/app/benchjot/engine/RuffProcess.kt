@@ -2,6 +2,8 @@ package app.benchjot.engine
 
 import app.benchjot.core.RuffDiagnostic
 import app.benchjot.core.RuffSettings
+import app.benchjot.core.guardProblems
+import app.benchjot.core.withoutMagics
 import app.benchjot.core.parseRuffOutput
 import app.benchjot.core.ruffFixAll
 import kotlinx.coroutines.Dispatchers
@@ -18,9 +20,14 @@ import java.util.concurrent.TimeUnit
 class RuffProcess(private val binary: File, private val timeoutMs: Long = 10_000) {
     val available: Boolean get() = binary.canExecute()
 
-    suspend fun check(code: String): List<RuffDiagnostic> = withContext(Dispatchers.IO) {
+    suspend fun check(code: String): List<RuffDiagnostic> = run(RuffSettings.checkArgs(), code)
+
+    /** The Assistant's check before a Python run: problems that would make it fail at once (RuffSettings.guardArgs). */
+    suspend fun guard(code: String): List<Pair<Int, String>> = guardProblems(run(RuffSettings.guardArgs(), withoutMagics(code)))
+
+    private suspend fun run(args: List<String>, code: String): List<RuffDiagnostic> = withContext(Dispatchers.IO) {
         check(available) { "Ruff is not available on this device" }
-        val p = ProcessBuilder(listOf(binary.absolutePath) + RuffSettings.checkArgs())
+        val p = ProcessBuilder(listOf(binary.absolutePath) + args)
             .redirectErrorStream(false)
             .apply { environment()["NO_COLOR"] = "1" }
             .start()
