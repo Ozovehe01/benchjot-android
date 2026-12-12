@@ -30,4 +30,12 @@ class MathTextTest {
         val md = "```py\nx = \"\$a\$\"\n```\n\n`\$b\$` and \\\$c\\\$ and \$5 alone"
         assertEquals(md, extractMath(md).markdown)
     }
+
+    @Test fun pricesStayDollarSigns() {
+        val prose = "lowest at 05:00 (\$4.38) and highest, about \$5.9 at 10:00; between \$5.3 and \$7.8."
+        assertEquals(prose, extractMath(prose).markdown)
+        assertEquals(0, extractMath(prose).pieces.size)
+        val doc = extractMath("costs \$5 where \$x^2\$ and n is \$5\$ here")
+        assertEquals(listOf("x^2", "5"), doc.pieces.map { it.tex })
+    }
 }

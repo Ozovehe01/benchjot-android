@@ -113,10 +113,14 @@ const remarkGfm = (await mod("remark-gfm")).default;
 const remarkMath = (await mod("remark-math")).default;
 const { visit } = await mod("unist-util-visit");
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
+// markdown.tsx escapes the dollars that can't be maths (prices) before remark-math sees them.
+const { escapeCurrencyDollars } = await import(pathToFileURL(join(web, "src/lib/editor/currency-dollars.ts")).href);
 const mathSamples = [
   "Energy $E = mc^2$ here.",
   "$$\n\\int_0^1 x\\,dx\n$$",
   "Price is $5 and $10 total.",
+  "Lowest at 05:00 ($4.38), highest about $5.9 at 10:00.",
+  "n is $5$ and $x^2$ here",
   "Escaped \\$5 and $x$.",
   "`$not math$` but $y$",
   "```\n$inside code$\n```\n\nafter $z$",
@@ -132,7 +136,7 @@ const mathSamples = [
 ];
 const found = mathSamples.map((md) => {
   const pieces = [];
-  visit(parser.parse(md), (n) => {
+  visit(parser.parse(escapeCurrencyDollars(md)), (n) => {
     if (n.type === "inlineMath" || n.type === "math") pieces.push({ tex: n.value, display: n.type === "math" });
   });
   return { md, pieces };

@@ -19,9 +19,21 @@
  },
  {
   "md": "Price is $5 and $10 total.",
+  "pieces": []
+ },
+ {
+  "md": "Lowest at 05:00 ($4.38), highest about $5.9 at 10:00.",
+  "pieces": []
+ },
+ {
+  "md": "n is $5$ and $x^2$ here",
   "pieces": [
    {
-    "tex": "5 and ",
+    "tex": "5",
+    "display": false
+   },
+   {
+    "tex": "x^2",
     "display": false
    }
   ]
@@ -73,12 +85,7 @@
  },
  {
   "md": "Space $ x $ trimmed",
-  "pieces": [
-   {
-    "tex": "x",
-    "display": false
-   }
-  ]
+  "pieces": []
  },
  {
   "md": "Para one $a$\n\nPara two $b$",

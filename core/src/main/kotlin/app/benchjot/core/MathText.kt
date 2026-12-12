@@ -100,7 +100,12 @@ private fun inlineMath(text: String, place: (MathPiece) -> String): String {
             }
             c == '$' -> {
                 val n = runAt(i, '$')
-                val end = closingRun(i + n, '$', n)
+                val end = closingRun(i + n, '$', n).let { e ->
+                    // A single $ follows pandoc's rule (as the web's escapeCurrencyDollars): a non-space after the
+                    // opener, a non-space before the closer and no digit after it, so "$4.38 and $5.9" stays money.
+                    val money = n == 1 && e != -1 && (text[i + 1].isWhitespace() || text[e - 1].isWhitespace() || text.getOrNull(e + 1)?.isDigit() == true)
+                    if (money) -1 else e
+                }
                 if (end == -1) { out.append(text, i, i + n); i += n }
                 else {
                     var tex = text.substring(i + n, end)
