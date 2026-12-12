@@ -385,7 +385,7 @@
           "outcome": "timeout"
         }
       },
-      "text": "Cell 1 ran out of time after 12 ms."
+      "text": "Cell 1 ran out of time after 12 ms. It hit the default limit (it had no # timeout: line: 1 hour for server Python, 4 minutes for other server languages). Don't run it again unchanged. From its output, work out the time per step (epoch, batch, iteration) and the steps it needs, then predict again from those real numbers and give run_cell \"minutes\" (the limit becomes twice it plus the setup; server Python allows nearly a day), or make the work fit: fewer epochs, a sample, a smaller model, or checkpoints in /lab and a run that resumes from the latest. Say your estimate."
     },
     {
       "n": 2,
@@ -2505,7 +2505,7 @@
     },
     {
       "ms": 3600000,
-      "text": "Cell 1 ran without error in 3600.0 s.\nIt printed nothing."
+      "text": "Cell 1 ran without error in 3600.0 s.\nIt printed nothing.\nKeep its measured timing in memory (update_memory, a \"Run time:\" line) for the next prediction."
     }
   ],
   "steps": [

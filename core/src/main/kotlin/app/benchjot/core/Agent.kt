@@ -52,6 +52,8 @@ data class AgentCall(
     val replace: String? = null,
     /** run_cell: "device" (the phone) or "server"; absent runs it on the phone, moving to the server by itself when it must. */
     val where: String? = null,
+    /** run_cell: the agent's predicted run time in minutes; on the server it sets the run's limit (withTimeoutLine). */
+    val minutes: Double? = null,
     /** find_notes: words to search the user's other notes for ('' for the linked, parent, children and newest). */
     val query: String? = null,
     /** read_note / ask_note: the note's reference from find_notes ("N2"), and ask_note's question. */
@@ -314,13 +316,54 @@ private fun keptSize(log: KeptLog, changes: KeptChanges): Int =
 private fun seconds(ms: Long): String = BigDecimal(ms / 1000.0).setScale(1, RoundingMode.HALF_UP).toPlainString()
 
 /** A finished run, as the agent reads it back: how it ended and in how long, then its output, what it made and its error. */
+/** The longest a run may be given: the most the server's machines run for (a day, less their start-up). The web's MAX_RUN_MINUTES. */
+const val MAX_RUN_MINUTES = 23 * 60 + 55
+/** The time a server run needs around the code: the machine starting, packages, data arriving (minutes). */
+const val RUN_SETUP_MINUTES = 5
+
+private val TIMEOUT_LINE = Regex("""^\s*(?:#|//|--|%|!)\s*timeout\s*:\s*(\d+(?:\.\d+)?)\s*(s|sec|m|min|h|hr|hours?)?\s*$""", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
+private val ANY_TIMEOUT_LINE = Regex("""^[ \t]*(?:#|//|--|%|!)[ \t]*timeout[ \t]*:.*$""", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
+
+/** `# timeout:` (or `// timeout:`) in the code, in seconds: 600, 600s, 90m, 1.5h or 6h; null when none or unreadable (the web's timeoutLine). */
+fun timeoutLine(code: String): Int? {
+    val m = TIMEOUT_LINE.find(code) ?: return null
+    val unit = m.groupValues[2].ifEmpty { "s" }.lowercase()
+    return Math.round(m.groupValues[1].toDouble() * (if (unit.startsWith("h")) 3600 else if (unit.startsWith("m")) 60 else 1)).toInt()
+}
+
+/** The limit a predicted run gets: twice the prediction plus the setup, at least 10 minutes, so it isn't cut short. */
+fun safeLimitMinutes(predicted: Double): Int = minOf(MAX_RUN_MINUTES, maxOf(10, Math.ceil(predicted * 2 + RUN_SETUP_MINUTES).toInt()))
+
+/** The cell with a limit from the agent's prediction, or null when it needs no change: a long enough line stays; a shorter one is raised. */
+fun withTimeoutLine(code: String, minutes: Double, language: String = "python"): String? {
+    val safe = safeLimitMinutes(minutes)
+    val own = timeoutLine(code)
+    if (own != null && own >= safe * 60) return null
+    val line = "${languageConfig(language).comment ?: "#"} timeout: ${safe}m"
+    return if (ANY_TIMEOUT_LINE.containsMatchIn(code)) ANY_TIMEOUT_LINE.replaceFirst(code, line) else "$line\n$code"
+}
+
+private fun limitText(sec: Int): String = when {
+    sec >= 3600 -> "${trimZero(sec / 3600.0)} h"
+    sec >= 60 -> "${trimZero(sec / 60.0)} min"
+    else -> "$sec s"
+}
+private fun trimZero(v: Double): String = "%.1f".format(java.util.Locale.US, v).removeSuffix(".0")
+
+/** What a run that ran out of time tells the agent: the limit it hit, and how to get the work through (the web's timeoutAdvice). */
+fun timeoutAdvice(code: String): String {
+    val asked = timeoutLine(code)
+    val limit = if (asked != null) "the ${limitText(asked)} its # timeout: line asked for" else "the default limit (it had no # timeout: line: 1 hour for server Python, 4 minutes for other server languages)"
+    return "It hit $limit. Don't run it again unchanged. From its output, work out the time per step (epoch, batch, iteration) and the steps it needs, then predict again from those real numbers and give run_cell \"minutes\" (the limit becomes twice it plus the setup; server Python allows nearly a day), or make the work fit: fewer epochs, a sample, a smaller model, or checkpoints in /lab and a run that resumes from the latest. Say your estimate."
+}
+
 fun runReport(n: Int, s: Cell): String {
     val run = s.lastRun ?: return "Cell $n ran, but its result wasn't saved, so there is nothing to read."
     val secs = if (run.ms >= 1000) "${seconds(run.ms)} s" else "${run.ms} ms"
     val head = when (run.outcome) {
         RunOutcome.Ok -> "Cell $n ran without error in $secs."
         RunOutcome.Error -> "Cell $n failed after $secs."
-        RunOutcome.Timeout -> "Cell $n ran out of time after $secs."
+        RunOutcome.Timeout -> "Cell $n ran out of time after $secs. ${timeoutAdvice(s.content)}"
         RunOutcome.Stopped -> "Cell $n was stopped after $secs."
     }
     val cell = assistantCells(listOf(s)).first()
@@ -333,6 +376,14 @@ fun runReport(n: Int, s: Cell): String {
         cell.tables.firstOrNull()?.let(::add)
         if (cell.error.isNotBlank()) add(tailBlock("Error", cell.error, room / 2))
         if (run.outcome == RunOutcome.Ok && cell.stdout.isBlank() && cell.produced.isEmpty()) add("It printed nothing.")
+        // How much of its limit it used: what the next prediction is calibrated by.
+        val limit = timeoutLine(s.content)
+        if (run.outcome == RunOutcome.Ok && limit != null) {
+            val share = run.ms / 1000.0 / limit
+            add("It used ${Math.round(share * 100)}% of its ${limitText(limit)} limit${if (share > 0.6) ": close to it, so give a run of this size more room next time" else ""}.")
+        }
+        // Measured timings kept in the experiment's memory: the next prediction starts from them.
+        if (run.outcome == RunOutcome.Ok && run.ms > 120_000) add("Keep its measured timing in memory (update_memory, a \"Run time:\" line) for the next prediction.")
     }
     return headCut(parts.joinToString("\n"), AgentLimits.MAX_RESULT_CHARS)
 }
@@ -854,6 +905,12 @@ suspend fun makeCall(call: AgentCall, note: AgentNote, undo: AgentUndo, reach: R
                 }
                 else -> {
                     var where = runPlace(cell.language, cell.content, call.where)
+                    // The agent's own prediction sets a server run's limit: written into the cell, so the user sees it too.
+                    val limited = if (where == "server") call.minutes?.takeIf { it > 0 }?.let { withTimeoutLine(cell.content, it, cell.language) } else null
+                    if (limited != null) {
+                        if (cell.id !in undo.added && undo.changed.none { it.first == cell.id }) undo.changed += cell.id to cell.content
+                        note.setCode(cell.id, limited)
+                    }
                     note.run(cell.id, where, gpuOk)
                     var after = note.read().third.firstOrNull { it.id == cell.id }
                     // A library the phone doesn't have: run again on the server by itself, without the model.
