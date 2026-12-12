@@ -358,6 +358,19 @@ fun timeoutAdvice(code: String): String {
 }
 
 private val API_DRIFT = Regex("""unexpected keyword argument|has no attribute|no longer|got multiple values for argument|missing \d+ required positional argument|is deprecated and (?:was|has been) removed|cannot import name""")
+private val BLOCKED = Regex("Connection reset by peer|Connection refused|Network is unreachable|Temporary failure in name resolution|Name or service not known|Max retries exceeded|Could not find a version that satisfies the requirement|ProxyError|ConnectTimeout")
+private val NETWORK_LINE = Regex("^\\s*(#|//|!|%)\\s*network\\s*:", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
+
+/** A server run refused a connection: the site isn't on the default list and the code has no # network: line (the web's blockedSite). */
+fun blockedSite(error: String, code: String): Boolean = BLOCKED.containsMatchIn(error) && !NETWORK_LINE.containsMatchIn(code)
+
+/** try_code on the server reaches any site: its own # network: line is kept, else full access at the end (the web's withNetwork). */
+fun withNetwork(language: String, code: String): String =
+    if (NETWORK_LINE.containsMatchIn(code)) code else "$code\n${languageConfig(language).comment ?: "#"} network: on"
+
+const val NETWORK_HINT =
+    "This looks like a site the server doesn't reach by default (it reaches the dataset, package and research hosts). Add a line at the top of the cell: # network: on (any site) or # network: example.org, and run it again."
+
 private val BUILTIN_ATTR = Regex("""'(?:NoneType|list|dict|str|int|float|tuple|bool)' object has no attribute""")
 
 fun runReport(n: Int, s: Cell): String {
@@ -381,6 +394,7 @@ fun runReport(n: Int, s: Cell): String {
         // As the web's runReport: an error from calling a library the way an older version did.
         if (run.outcome == RunOutcome.Error && API_DRIFT.containsMatchIn(cell.error) && !BUILTIN_ATTR.containsMatchIn(cell.error))
             add("This looks like a library API that changed: the server's library versions are newer than many examples (the library guide lists them). Check the real signature with try_code on the server (inspect.signature or help) before fixing.")
+        if (run.outcome == RunOutcome.Error && blockedSite(cell.error, s.content)) add(NETWORK_HINT)
         if (run.outcome == RunOutcome.Ok && cell.stdout.isBlank() && cell.produced.isEmpty()) add("It printed nothing.")
         // How much of its limit it used: what the next prediction is calibrated by.
         val limit = timeoutLine(s.content)

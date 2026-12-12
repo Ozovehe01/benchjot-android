@@ -299,6 +299,16 @@ class AgentTest {
         assertEquals("try_code can't run here; put the code in a cell and run it.", makeCall(AgentCall("try_code", language = "python", code = "print(2)"), note, AgentUndo()).first)
     }
 
+    @Test fun theAgentsCodeReachesTheWeb() {
+        assertEquals("print(1)\n# network: on", withNetwork("python", "print(1)"))
+        assertEquals("int main(){}\n// network: on", withNetwork("c", "int main(){}"))
+        assertEquals("# network: x.org\nprint(1)", withNetwork("python", "# network: x.org\nprint(1)"))
+        val err = "URLError: <urlopen error [Errno 104] Connection reset by peer>"
+        assertTrue(blockedSite(err, "urlopen(u)"))
+        assertTrue(!blockedSite(err, "# network: on\nurlopen(u)"))
+        assertTrue(!blockedSite("ValueError", "x"))
+    }
+
     @Test fun notebookLinesArentSyntaxErrors() {
         assertEquals("pass  # %matplotlib inline\nimport x\n  pass  # !pip install y\ns = '%d' % 3", withoutMagics("%matplotlib inline\nimport x\n  !pip install y\ns = '%d' % 3"))
     }

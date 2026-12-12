@@ -58,7 +58,7 @@ object Scratch {
     private suspend fun onServer(language: String, code: String): ScratchRun {
         val started = System.currentTimeMillis()
         return try {
-            val response = WebApi.scratchOnServer(language, code)
+            val response = WebApi.scratchOnServer(language, app.benchjot.core.withNetwork(language, code))
             val (_, r) = toRunResult(response)
             val stderr = listOfNotNull(response.stderr.ifEmpty { null }, r.error?.text?.takeIf { it !in response.stderr }).joinToString("\n")
             ScratchRun(r.outcome, response.stdout.takeLast(KEEP), stderr.takeLast(KEEP), r.ms, "server")
