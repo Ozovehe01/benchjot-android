@@ -96,6 +96,8 @@ data class AgentRequest(
     val transcript: List<JsonObject>? = null,
     val results: List<LiveResult>? = null,
     val notes: List<String>? = null,
+    /** The note asked about: the server keeps its experiment memory by it (the web's noteId). */
+    val noteId: String? = null,
 )
 
 /** One call's result in the live conversation, by Claude's id for the call. */
@@ -383,6 +385,8 @@ class AgentUndo {
 
 /** The note as the agent changes it; the app owns the cells. */
 interface AgentNote {
+    /** The note's id: the server keeps this experiment's memory by it (the web's AgentNote.id). */
+    val id: String? get() = null
     /** The note as saved now (pending edits saved first): its title, text and cells in order. */
     suspend fun read(): Triple<String, String, List<Cell>>
     /** The note's outcome ("success", "failed" or null), for the context graph. */
@@ -984,12 +988,12 @@ suspend fun runAgent(request: String, note: AgentNote, ask: suspend (AgentReques
             val graph = noteGraph(title, body, note.outcome(), cells)
             val room = AssistantLimits.MAX_CONTEXT_CHARS - stepsSize(recent) - historySize(history) - SLOW_RESULT.length - 100 - graph.length
             val text = listOf(graph, noteContext(body, agentCells(cells, mine + undo.added), room).first).filter { it.isNotEmpty() }.joinToString("\n\n")
-            var asking = AgentRequest(request, language, title, text, steps, history)
+            var asking = AgentRequest(request, language, title, text, steps, history, noteId = note.id)
             live?.let { l ->
                 // Live: the system prompt stays the same for the whole request; the note and the history go in once, with the first step.
                 val lang = liveLanguage ?: language.also { liveLanguage = it }
                 val notes = (pend.notes + if (last) listOf(LAST_STEP_RESULT) else emptyList()).takeLast(12)
-                asking = AgentRequest(request, lang, title, if (l.isEmpty()) text else "", emptyList(), if (l.isEmpty()) history else AssistantHistory(), live = true, transcript = l.toList(), results = pend.results, notes = notes)
+                asking = AgentRequest(request, lang, title, if (l.isEmpty()) text else "", emptyList(), if (l.isEmpty()) history else AssistantHistory(), live = true, transcript = l.toList(), results = pend.results, notes = notes, noteId = note.id)
             }
             var reply: AgentReply? = null
             var attempt = 0

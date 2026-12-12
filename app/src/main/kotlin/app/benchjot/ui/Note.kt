@@ -289,6 +289,7 @@ private fun Editor(note: Note, nav: NavHostController, openAt: String? = null) {
     fun control(sid: String) = controls[sid] ?: throw IllegalStateException("that cell isn't on the screen")
     val agentNote = remember(note.id) {
         object : AgentNote {
+            override val id: String = note.id
             override suspend fun outcome(): String? = outcome?.value
             override suspend fun read(): Triple<String, String, List<Cell>> {
                 registry.flushAll()
