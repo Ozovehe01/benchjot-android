@@ -1487,7 +1487,7 @@ def save_data(path, name=None):
         raise ValueError(f"save_data: {name!r} can't be a library name. Use a plain file name with an extension, like N87.h5.")
     size = os.path.getsize(path)
     if size > MAX_SAVE_BYTES:
-        raise ValueError(f"save_data: {name} is {size / 1e6:.1f} MB, over the 50 MB one library file may be. Save a smaller part of it.")
+        raise ValueError(f"save_data: {name} is {size / 1e6:.1f} MB, over the 50 MB one library file may be. On the server, keep it in /lab/data instead (your lab storage: large files, kept between runs) and read it from there; or save a smaller part.")
     mb = f"{size / 1e6:.1f} MB" if size >= 100_000 else f"{max(1, round(size / 1000))} KB"
     slots = os.environ.get("BJ_SAVE")
     if slots is not None:
