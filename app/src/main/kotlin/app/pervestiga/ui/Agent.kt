@@ -233,16 +233,37 @@ fun AgentItemView(item: AgentItem, session: AgentSession) {
             style = Type.body, color = t.fg,
         )
         if (s is AgentState.Working) {
-            s.plan?.let { PlanList(it, working = true) }
-            narration.lastOrNull()?.let { NarrationWithReferee(it) }
-            // Before its first words: the shape of the reply that's coming, not a spinner.
-            if (narration.isEmpty() && actions.isEmpty() && s.plan == null) SkeletonLines()
-            Activity(actions)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            var thoughtsOpen by androidx.compose.runtime.remember { mutableStateOf(false) }
+            val cards = actions.filter { it.detail?.kind in CARDS }
+            val steps = actions.filter { it.detail?.kind !in CARDS }
+            val latestThought = narration.lastOrNull()
+            val hasDetails = s.plan != null || latestThought != null || steps.isNotEmpty()
+            val stepBadge = if (steps.isNotEmpty()) " · ${steps.size} ${if (steps.size == 1) "step" else "steps"}" else ""
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 36.dp)
+                    .then(if (hasDetails) Modifier.plainClick { thoughtsOpen = !thoughtsOpen } else Modifier)
+                    .semantics { contentDescription = if (thoughtsOpen) "Hide thinking" else "Show thinking" },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 BreathingDot()
                 ShimmerText(s.doing, Modifier.weight(1f))
-                Text(duration(secs), style = Type.code, color = t.faint)
+                Text(duration(secs) + stepBadge, style = Type.code, color = t.faint)
+                if (hasDetails) BjIcon(Icons.Chevron, tint = t.faint, size = 14.dp, modifier = Modifier.rotate(if (thoughtsOpen) 90f else 0f))
             }
+            if (thoughtsOpen && hasDetails) {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 260.dp)
+                        .padding(start = 6.dp).leftLine(t.line).padding(start = 12.dp)
+                        .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    s.plan?.let { PlanList(it, working = true) }
+                    latestThought?.let { NarrationWithReferee(it) }
+                    Activity(steps)
+                }
+            }
+            if (cards.isNotEmpty()) Activity(cards)
         } else {
             Finished(
                 secs = secs, narration = narration, actions = actions, plan = s.plan, answer = answer,
@@ -291,7 +312,12 @@ fun Finished(
                 BjIcon(Icons.Chevron, tint = t.muted, size = 14.dp, modifier = Modifier.rotate(if (open) 90f else 0f))
                 Text(workedLine(secs, actions), style = Type.sm, color = t.muted)
             }
-            if (open) Column(Modifier.padding(start = 6.dp).leftLine(t.line).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (open) Column(
+                Modifier.fillMaxWidth().heightIn(max = 320.dp)
+                    .padding(start = 6.dp).leftLine(t.line).padding(start = 12.dp)
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 plan?.let { PlanList(it, working = false) }
                 narration.forEach { NarrationWithReferee(it) }
                 Activity(actions)
