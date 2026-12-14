@@ -112,7 +112,8 @@ private data class OkAnswer(val ok: Boolean = true)
 object WebApi {
     private val http = HttpClient(OkHttp) {
         install(HttpTimeout) {
-            requestTimeoutMillis = 310_000 // the run route may live 300 s
+            requestTimeoutMillis = 310_000 // the run and agent routes may live 300 s
+            socketTimeoutMillis = 310_000
             connectTimeoutMillis = 20_000
         }
     }

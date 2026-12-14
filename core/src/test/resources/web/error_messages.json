@@ -59,7 +59,7 @@
     },
     "agent": {
       "too_large": "This step would be too long for the agent. Ask for something smaller.",
-      "timeout": "The AI took too long to answer (free models can be slow at busy times). Try again, or ask for a smaller step."
+      "timeout": "The AI took too long to answer. Try again, or ask for a smaller step."
     },
     "sign_in": {
       "rate_limited": "Too many attempts. Try again in {wait}."

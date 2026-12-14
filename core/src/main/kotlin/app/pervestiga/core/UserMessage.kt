@@ -68,7 +68,7 @@ val ACTION_OVERRIDES: Map<String, Map<ErrorKind, String>> = mapOf(
     "run_server" to mapOf(ErrorKind.RateLimited to "Server runs have hit their limit for now. Try again in {wait}."),
     "fix" to mapOf(ErrorKind.RateLimited to "Fix has hit its limit for now. Try again in {wait}.", ErrorKind.TooLarge to "This code is too long for Fix. Try a smaller part."),
     "assistant" to mapOf(ErrorKind.RateLimited to "The Assistant has hit its limit for now. Try again in {wait}.", ErrorKind.TooLarge to "The answer would be too long for the Assistant. Ask for something smaller."),
-    "agent" to mapOf(ErrorKind.TooLarge to "This step would be too long for the agent. Ask for something smaller.", ErrorKind.Timeout to "The AI took too long to answer (free models can be slow at busy times). Try again, or ask for a smaller step."),
+    "agent" to mapOf(ErrorKind.TooLarge to "This step would be too long for the agent. Ask for something smaller.", ErrorKind.Timeout to "The AI took too long to answer. Try again, or ask for a smaller step."),
     "sign_in" to mapOf(ErrorKind.RateLimited to "Too many attempts. Try again in {wait}."),
     "username" to mapOf(ErrorKind.Conflict to "That username is taken. Try another."),
     "sign_up" to mapOf(ErrorKind.Conflict to "An account with this email already exists. Sign in instead."),
