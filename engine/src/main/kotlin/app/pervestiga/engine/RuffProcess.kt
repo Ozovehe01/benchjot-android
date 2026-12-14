@@ -1,0 +1,69 @@
+package app.pervestiga.engine
+
+import app.pervestiga.core.RuffDiagnostic
+import app.pervestiga.core.RuffSettings
+import app.pervestiga.core.guardProblems
+import app.pervestiga.core.withoutMagics
+import app.pervestiga.core.parseRuffOutput
+import app.pervestiga.core.ruffFixAll
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * Ruff, the same version the web loads as WASM, as its official static Linux
+ * binary (musl, so it needs nothing from the system). On Android it ships as
+ * lib/<abi>/libruff.so so the package manager unpacks it, executable, into the
+ * app's native library directory. One short process per check, stdin to stdout.
+ */
+class RuffProcess(private val binary: File, private val timeoutMs: Long = 10_000) {
+    val available: Boolean get() = binary.canExecute()
+
+    suspend fun check(code: String): List<RuffDiagnostic> = run(RuffSettings.checkArgs(), code)
+
+    /** The Assistant's check before a Python run: problems that would make it fail at once (RuffSettings.guardArgs). */
+    suspend fun guard(code: String): List<Pair<Int, String>> = guardProblems(run(RuffSettings.guardArgs(), withoutMagics(code)))
+
+    private suspend fun run(args: List<String>, code: String): List<RuffDiagnostic> = withContext(Dispatchers.IO) {
+        check(available) { "Ruff is not available on this device" }
+        val p = ProcessBuilder(listOf(binary.absolutePath) + args)
+            .redirectErrorStream(false)
+            .apply { environment()["NO_COLOR"] = "1" }
+            .start()
+        val errors = StringBuilder()
+        val stderr = Thread { errors.append(p.errorStream.bufferedReader().readText()) }.apply { start() }
+        p.outputStream.bufferedWriter().use { it.write(code) }
+        val out = p.inputStream.bufferedReader().readText()
+        if (!p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
+            p.destroyForcibly()
+            error("Ruff took too long")
+        }
+        stderr.join(1_000)
+        if (p.exitValue() != 0) error("Ruff failed (${p.exitValue()}): ${errors.toString().trim().take(300)}")
+        parseRuffOutput(out)
+    }
+
+    suspend fun fixAll(code: String): String = ruffFixAll(code, ::check)
+
+    /** Formats Python code using `ruff format` on stdin, returning the formatted source. */
+    suspend fun format(code: String): String = withContext(Dispatchers.IO) {
+        check(available) { "Ruff is not available on this device" }
+        val p = ProcessBuilder(listOf(binary.absolutePath) + RuffSettings.formatArgs())
+            .redirectErrorStream(false)
+            .apply { environment()["NO_COLOR"] = "1" }
+            .start()
+        val errors = StringBuilder()
+        val stderr = Thread { errors.append(p.errorStream.bufferedReader().readText()) }.apply { start() }
+        p.outputStream.bufferedWriter().use { it.write(code) }
+        val out = p.inputStream.bufferedReader().readText()
+        if (!p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
+            p.destroyForcibly()
+            error("Ruff took too long")
+        }
+        stderr.join(1_000)
+        if (p.exitValue() != 0) error("Ruff format failed (${p.exitValue()}): ${errors.toString().trim().take(300)}")
+        out
+    }
+}
+

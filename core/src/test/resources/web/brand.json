@@ -1,0 +1,57 @@
+{
+  "brand": {
+    "charcoal": "#161616",
+    "ash": "#e8e6e3"
+  },
+  "mark": {
+    "viewBox": 64,
+    "radius": 14,
+    "stroke": 4,
+    "paths": [
+      "M21 34V14H34A10 10 0 0 1 34 34Z"
+    ],
+    "fills": [
+      "M19 40H23V44H19Z",
+      "M19 48H23V52H19Z",
+      "M29 24A3.5 3.5 0 1 0 36 24A3.5 3.5 0 1 0 29 24Z"
+    ]
+  },
+  "dark": {
+    "bg": "#161616",
+    "fg": "#e8e6e3",
+    "muted": "#a8a6a2",
+    "faint": "#878582",
+    "line": "#262523",
+    "tint": "#1e1d1b",
+    "ok": "#6fb07f",
+    "run": "#d4a44c",
+    "fail": "#c4726a",
+    "hl-keyword": "#d9d7d4",
+    "hl-string": "#a3aeb1",
+    "hl-number": "#c2c0bc",
+    "hl-comment": "#878582",
+    "hl-type": "#b3b1ad",
+    "raise": "#1d1c1a",
+    "shell": "#121211",
+    "shadow-float": "0 8px 24px rgb(0 0 0 / 0.4)"
+  },
+  "light": {
+    "bg": "#e8e6e3",
+    "fg": "#161616",
+    "muted": "#4a4845",
+    "faint": "#62605d",
+    "line": "#d6d4d0",
+    "tint": "#dedcd9",
+    "ok": "#276a3c",
+    "run": "#8a5a12",
+    "fail": "#924840",
+    "hl-keyword": "#161616",
+    "hl-string": "#4b585c",
+    "hl-number": "#3f3d3a",
+    "hl-comment": "#62605d",
+    "hl-type": "#34322f",
+    "raise": "#efedea",
+    "shell": "#e0deda",
+    "shadow-float": "0 8px 24px rgb(40 36 30 / 0.16)"
+  }
+}
