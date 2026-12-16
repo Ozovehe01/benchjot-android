@@ -137,6 +137,7 @@ fun CellBlock(
     var loggedNow by remember(cell.id) { mutableStateOf(cell.lastRun?.logged) }
     var fix by remember { mutableStateOf<Fix?>(null) }
     var fixError by remember { mutableStateOf<String?>(null) }
+    var fixOffer by remember { mutableStateOf<String?>(null) }
     var fixing by remember { mutableStateOf(false) }
     var handle by remember { mutableStateOf<RunHandle?>(null) }
     var confirmRemove by remember { mutableStateOf(false) }
@@ -408,12 +409,14 @@ fun CellBlock(
     fun proposeFix() {
         fixing = true
         fixError = null
+        fixOffer = null
         val before = code.text
         scope.launch {
             try {
                 val a = WebApi.fix(FixRequest(language, before, lastError, outcome?.value))
                 fix = Fix(before, a.code.replace("\r\n", "\n"), a.summary)
             } catch (e: Exception) {
+                fixOffer = (e as? app.pervestiga.data.OfferException)?.offer
                 fixError = Accounts.message(e, "fix")
             } finally {
                 fixing = false
@@ -520,7 +523,17 @@ fun CellBlock(
             FixDiff(f, onAccept = { code.replaceAll(f.code); fix = null; edited() }, onReject = { fix = null })
         }
         fixError?.let { err ->
-            Notice(err, Modifier.padding(vertical = 6.dp), actions = listOf(NoticeAction("Try again", ::proposeFix)), onDismiss = { fixError = null })
+            Notice(
+                err,
+                Modifier.padding(vertical = 6.dp),
+                actions = buildList {
+                    if (fixOffer == "openrouter") add(NoticeAction("Connect OpenRouter") {
+                        scope.launch { app.pervestiga.data.Connections.start(context, app.pervestiga.data.Connections.Provider.OpenRouter) }
+                    })
+                    add(NoticeAction("Try again", ::proposeFix))
+                },
+                onDismiss = { fixError = null; fixOffer = null },
+            )
         }
 
         if (lastError.isNotEmpty() && !running && fix == null && fixError == null) {

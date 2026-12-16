@@ -36,7 +36,7 @@ import kotlinx.serialization.json.jsonPrimitive
 // connected AI), and /api/agent (one step of the voice agent; the
 // words themselves come from the phone's own speech recognition, voice/Speech.kt). The server checks every limit (the day's GPU runs); the app shows its answer.
 
-/** A route's own words that come with something to offer: "hf" (Connect Hugging Face). */
+/** A route's own words that come with something to offer: "hf" (Connect Hugging Face) or "openrouter" (Connect OpenRouter). */
 class OfferException(message: String, val offer: String) : FriendlyException(message)
 
 /** The AI's own limit, said in the route's words: the agent waits out one that clears within a minute or two. */
@@ -76,6 +76,17 @@ data class FinishAnswer(val provider: String)
 /** Hugging Face as Settings shows it: connected or not, as whom, and how (signed in or a pasted token). */
 @Serializable
 data class HfStatus(val hf: Boolean = false, val hfUser: String? = null, val hfBy: String? = null, val hfRemoved: Boolean = false)
+
+/** OpenRouter as Settings → AI shows it: connected or not, and where to manage/revoke the key on OpenRouter. */
+@Serializable
+data class OpenRouterStatus(
+    val connected: Boolean = false,
+    val keyHash: String? = null,
+    val manageUrl: String? = null,
+    val connectedAt: String? = null,
+    val usedAt: String? = null,
+    val removed: Boolean = false,
+)
 
 /** Said once the server finds Pervestiga's access was removed on Hugging Face itself (the web's dataset-keys.tsx). */
 const val HF_REMOVED = "Pervestiga’s access was removed on Hugging Face, so it’s disconnected here too. Connect again to use gated and private models."
@@ -185,7 +196,7 @@ object WebApi {
         if (e.status == 404) null else throw e
     }
 
-    /** A link that starts connecting [provider] ("hf") in the browser, bound to this user and [nonce]. */
+    /** A link that starts connecting [provider] ("hf" or "openrouter") in the browser, bound to this user and [nonce]. */
     suspend fun connectLink(provider: String, nonce: String): String =
         post("/api/connect/app", ConnectBody(provider, nonce), ConnectBody.serializer(), ConnectLink.serializer()).url
 
@@ -197,6 +208,13 @@ object WebApi {
     /** Saves a manually pasted Hugging Face Read token (matching web's saveHfToken). */
     suspend fun saveHfToken(token: String) {
         post("/api/data-keys", HfTokenBody(token.trim()), HfTokenBody.serializer(), OkAnswer.serializer())
+    }
+
+    suspend fun openRouterStatus(): OpenRouterStatus =
+        call(HttpMethod.Get, "/api/openrouter", null, OpenRouterStatus.serializer())
+
+    suspend fun disconnectOpenRouter() {
+        call(HttpMethod.Delete, "/api/openrouter", null, OkAnswer.serializer())
     }
 
     /** Deletes the signed-in account and everything in it, for good (the web's DELETE /api/account). */
