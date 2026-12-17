@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,12 +56,20 @@ fun TabBar(current: String, onTab: (String) -> Unit) {
 /** The signed-in user's name, for the avatar (provided once by the signed-in tree). */
 val LocalUsername = compositionLocalOf { "" }
 
-/** The account at the top right of the main screens: the user's initial, opening Settings. */
+/**
+ * The account at the top right of the main screens: "Settings" beside the user's initial, so it reads
+ * as a menu and not a mystery letter (as the web). Below 360dp the word makes way.
+ */
 @Composable
 fun AccountButton(onClick: () -> Unit) {
     val name = LocalUsername.current
-    androidx.compose.foundation.layout.Box(Modifier.size(44.dp).plainClick(onClick = onClick).semantics { contentDescription = "Settings and usage" }, contentAlignment = Alignment.Center) {
-        androidx.compose.foundation.layout.Box(Modifier.size(32.dp).background(t.raise, CircleShape).border(1.dp, t.line, CircleShape), contentAlignment = Alignment.Center) {
+    Row(
+        Modifier.heightIn(min = 44.dp).plainClick(onClick = onClick).padding(start = 4.dp).semantics(mergeDescendants = true) { contentDescription = "Settings and usage" },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (screenWidthDp() >= 360) Text("Settings", style = Type.sm, color = t.muted, maxLines = 1)
+        androidx.compose.foundation.layout.Box(Modifier.padding(vertical = 6.dp).size(32.dp).background(t.raise, CircleShape).border(1.dp, t.line, CircleShape), contentAlignment = Alignment.Center) {
             Text((name.ifEmpty { "?" }).take(1).uppercase(), style = Type.sm.copy(fontFamily = Type.display, fontSize = 15.sp), color = t.fg)
         }
     }

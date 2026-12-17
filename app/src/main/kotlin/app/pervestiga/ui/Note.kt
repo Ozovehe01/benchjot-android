@@ -423,29 +423,23 @@ private fun Editor(note: Note, nav: NavHostController, openAt: String? = null) {
                 LaunchedEffect(note.id, sharing) {
                     isShared = runCatching { app.pervestiga.data.Shares.get(note.id) != null }.getOrDefault(false)
                 }
+                val width = screenWidthDp()
                 TopBar(
                     { scope.launch { registry.flushAll(); nav.home() } },
                     back = project?.let { p -> p.name to { nav.project(p.id) } } ?: ("All notes" to { nav.home() }),
+                    compactBack = true,
                 ) {
-                    SaveIndicator(registry, online) { scope.launch { registry.flushAll() } }
-                    FilledBtn("Assistant", { assistant = true }, variant = ButtonVariant.Soft, small = true, icon = Icons.Chat)
-                    // Order matches web: SaveIndicator, Assistant, Share (with "Shared" indicator), Preview, Map view.
-                    Row(
-                        Modifier.heightIn(min = 44.dp).plainClick { scope.launch { registry.flushAll(); sharing = true } }
-                            .padding(horizontal = 4.dp)
-                            .semantics { contentDescription = if (isShared) "Shared" else "Share" },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        BjIcon(Icons.Link, tint = if (isShared) t.fg else t.muted)
-                        if (isShared) Text("Shared", style = Type.xs, color = t.fg)
-                    }
-                    Box(Modifier.size(44.dp).plainClick { preview = !preview }.semantics { contentDescription = if (preview) "Edit" else "Preview" }, contentAlignment = Alignment.Center) {
-                        BjIcon(if (preview) Icons.Pen else Icons.Eye, tint = t.muted)
-                    }
-                    Box(Modifier.size(44.dp).plainClick { scope.launch { registry.flushAll(); nav.navigate(mapRoute(note.id, 1)) } }.semantics { contentDescription = "Map view" }, contentAlignment = Alignment.Center) {
-                        BjIcon(Icons.Map, tint = t.muted)
-                    }
+                    SaveIndicator(registry, online, compact = width < 600) { scope.launch { registry.flushAll() } }
+                    // Phones: the icon goes first below 400dp so the bar fits (the web hides it below 360px).
+                    FilledBtn(
+                        "Assistant", { assistant = true }, variant = ButtonVariant.Soft, small = true,
+                        icon = if (width < 400) null else Icons.Chat,
+                        padding = if (width >= 600) null else if (width < 360) 10.dp else 12.dp,
+                    )
+                    // Order matches web: SaveIndicator, Assistant, Share (with "Shared" indicator), Preview, Map view. Each named, never a bare icon.
+                    LabeledAction(Icons.Link, if (isShared) "Shared" else "Share", { scope.launch { registry.flushAll(); sharing = true } }, tint = if (isShared) t.fg else t.muted)
+                    LabeledAction(if (preview) Icons.Pen else Icons.Eye, if (preview) "Edit" else "Preview", { preview = !preview })
+                    LabeledAction(Icons.Map, if (width < 600) "Map" else "Map view", { scope.launch { registry.flushAll(); nav.navigate(mapRoute(note.id, 1)) } }, description = "Map view")
                 }
 
                 if (path.isNotEmpty()) {
@@ -726,7 +720,7 @@ fun RenderedBody(text: String, notes: List<NoteIndexItem> = emptyList(), reserve
  * edits wait.
  */
 @Composable
-private fun SaveIndicator(registry: SaveRegistry, online: Boolean, onSaveNow: () -> Unit) {
+private fun SaveIndicator(registry: SaveRegistry, online: Boolean, compact: Boolean = false, onSaveNow: () -> Unit) {
     val s by registry.summary.collectAsState()
     val waiting by app.pervestiga.data.Offline.waiting.collectAsState()
     val unsaved = s.state == SaveState.Error || s.state == SaveState.Pending || s.state == SaveState.Saving
@@ -742,16 +736,16 @@ private fun SaveIndicator(registry: SaveRegistry, online: Boolean, onSaveNow: ()
             // Saved on the phone first: offline, the changes wait there and sync when the network is back.
             waiting > 0 && !online && !unsaved -> {
                 Box(Modifier.size(6.dp).background(t.muted, CircleShape))
-                Text("Saved on this phone · syncs when online", style = Type.xs, color = t.muted)
+                if (!compact) Text("Saved on this phone · syncs when online", style = Type.xs, color = t.muted)
             }
-            waiting > 0 && !unsaved -> { Spinner(size = 12.dp); Text("Syncing…", style = Type.xs, color = t.faint) }
+            waiting > 0 && !unsaved -> { Spinner(size = 12.dp); if (!compact) Text("Syncing…", style = Type.xs, color = t.faint) }
             s.state == SaveState.Error -> {
                 Box(Modifier.size(6.dp).background(t.fail, CircleShape))
-                Text("Not saved", style = Type.xs, color = t.fg)
+                if (!compact) Text("Not saved", style = Type.xs, color = t.fg)
                 TextBtn("Save now", onSaveNow, strong = true, style = Type.xs)
             }
-            s.state == SaveState.Saving -> { Spinner(size = 12.dp); Text("Saving…", style = Type.xs, color = t.faint) }
-            s.state == SaveState.Saved -> Text("Saved", style = Type.xs, color = t.faint)
+            s.state == SaveState.Saving -> { Spinner(size = 12.dp); if (!compact) Text("Saving…", style = Type.xs, color = t.faint) }
+            s.state == SaveState.Saved -> if (!compact) Text("Saved", style = Type.xs, color = t.faint)
         }
     }
 }
