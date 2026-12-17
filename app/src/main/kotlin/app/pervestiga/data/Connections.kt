@@ -45,8 +45,16 @@ object Connections {
         return android.util.Base64.encodeToString(b, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)
     }
 
-    /** Starts connecting [provider]: gets the link and opens it in the browser. */
-    suspend fun start(context: Context, provider: Provider) {
+    /**
+     * What to do once [Provider] is connected, set by the screen that asked (the Assistant sends its
+     * request again, as the web does on its way back from OpenRouter). Kept in memory only: if the
+     * app was closed meanwhile, Try again is still there.
+     */
+    private var afterConnect: Pair<Provider, () -> Unit>? = null
+
+    /** Starts connecting [provider]: gets the link and opens it in the browser. [then] runs once it's connected. */
+    suspend fun start(context: Context, provider: Provider, then: (() -> Unit)? = null) {
+        afterConnect = then?.let { provider to it }
         val nonce = newNonce()
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(provider.id, nonce).apply()
         try {
@@ -70,15 +78,20 @@ object Connections {
         prefs.edit().remove(provider.id).apply()
         val error = uri.getQueryParameter("error")
         val r = uri.getQueryParameter("r")
+        val then = afterConnect?.takeIf { it.first == provider }?.second
+        afterConnect = null
         if (error != null || r == null) {
             val text = if (error == "cancelled") "Nothing was connected." else "Couldn’t finish connecting. Try again."
             _message.value = StatusMessage(provider, text)
+            if (then != null) android.widget.Toast.makeText(context.applicationContext, text, android.widget.Toast.LENGTH_LONG).show()
             return
         }
         Backend.scope.launch {
+            var ok = false
             val text = try {
                 WebApi.connectFinish(r)
                 _version.value++
+                ok = true
                 when (provider) {
                     Provider.Hf -> "Hugging Face connected. Server runs can now download the gated and private models and datasets your account can open."
                     Provider.OpenRouter -> "OpenRouter connected. GLM 5.3 is ready to use, and steps in automatically if your credits run out or Claude is down."
@@ -87,6 +100,10 @@ object Connections {
                 Accounts.message(e, "load")
             }
             _message.value = StatusMessage(provider, text)
+            if (then != null) {
+                android.widget.Toast.makeText(context.applicationContext, text, android.widget.Toast.LENGTH_LONG).show()
+                if (ok) then()
+            }
         }
     }
 

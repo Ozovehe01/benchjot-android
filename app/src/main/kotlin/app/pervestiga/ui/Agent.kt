@@ -277,7 +277,12 @@ fun AgentItemView(item: AgentItem, session: AgentSession) {
                         s.message,
                         actions = buildList {
                             if (item.offer == "openrouter") add(NoticeAction("Connect OpenRouter") {
-                                scope.launch { app.pervestiga.data.Connections.start(context, app.pervestiga.data.Connections.Provider.OpenRouter) }
+                                // Once connected, the request goes again by itself (as on the web).
+                                scope.launch {
+                                    app.pervestiga.data.Connections.start(context, app.pervestiga.data.Connections.Provider.OpenRouter) {
+                                        if (!session.working) session.start(item.request, item.voice, session.language)
+                                    }
+                                }
                             })
                             if (!session.working) add(NoticeAction("Try again") { session.start(item.request, item.voice, session.language) })
                         },
