@@ -6,15 +6,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Which AI model this person asks (the web's lib/ai/model-choice.ts): Sonnet by default, Haiku,
- * or GLM 5.3 (free via OpenRouter). Kept on the phone and sent with every request to the web as
- * X-Pervestiga-Model.
+ * Which Claude model this person asks (the web's lib/ai/model-choice.ts): Sonnet by default, or
+ * Haiku. Kept on the phone and sent with every request to the web as X-Pervestiga-Model.
  */
 object AiModel {
     enum class Choice(val id: String, val label: String, val what: String) {
         Sonnet("sonnet", "Sonnet", "Best answers. The default."),
         Haiku("haiku", "Haiku", "Faster, and uses far fewer credits."),
-        Glm("glm", "GLM 5.3", "Free via your OpenRouter account (0 credits)."),
     }
 
     private const val PREFS = "pervestiga"

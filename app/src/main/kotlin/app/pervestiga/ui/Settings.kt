@@ -41,15 +41,14 @@ import app.pervestiga.data.Accounts
 import app.pervestiga.data.Backend
 import app.pervestiga.data.Connections
 import app.pervestiga.data.HfStatus
-import app.pervestiga.data.OpenRouterStatus
 import app.pervestiga.data.Usage
 import app.pervestiga.data.WebApi
 import kotlinx.coroutines.launch
 
 // As the web's components/account/settings.tsx: grouped like a platform settings page. Account
-// (username, email), AI (the model: Sonnet, Haiku or GLM 5.3, plus optional OpenRouter free backup),
-// Usage, On this phone (the notes folder, Android only), Appearance (theme), then one
-// "How your keys are kept" link and Sign out.
+// (username, email), AI (the model: Sonnet or Haiku), Usage, Connections (Hugging Face: a row with its
+// status and one action, the steps under "How it works"), Usage, On this phone (the notes
+// folder, Android only), Appearance (theme), then one "How your keys are kept" link and Sign out.
 
 @Composable
 fun SettingsScreen(username: String, onHome: () -> Unit) {
@@ -72,10 +71,7 @@ fun SettingsScreen(username: String, onHome: () -> Unit) {
                 }
             }
         }
-        Section("AI") {
-            ModelRow()
-            OpenRouterBlock()
-        }
+        Section("AI") { ModelRow() }
         Section("Usage") { UsageBlock() }
         Section("On this phone") {
             NotesFolderRow()
@@ -177,13 +173,7 @@ internal fun ConnectionsBlock() {
         hf = runCatching { WebApi.hfStatus() }.getOrNull()
         if (hf?.hfRemoved == true) note = app.pervestiga.data.HF_REMOVED
     }
-    LaunchedEffect(message) {
-        val m = message
-        if (m != null && m.provider == Connections.Provider.Hf) {
-            note = m.text
-            Connections.consumeMessage(Connections.Provider.Hf)
-        }
-    }
+    LaunchedEffect(message) { message?.let { note = it; Connections.consumeMessage() } }
 
     fun act(block: suspend () -> Unit) {
         busy = true
@@ -235,79 +225,18 @@ internal fun ConnectionsBlock() {
     note?.let { Text(it, Modifier.padding(top = 12.dp), style = Type.sm, color = t.fg) }
 }
 
-/** Which AI model answers (AiModel): Sonnet, Haiku or GLM 5.3, with what each is for. */
+/** Which Claude model answers (AiModel): Sonnet or Haiku, with what each is for. */
 @Composable
 private fun ModelRow() {
     val context = LocalContext.current
     val model by app.pervestiga.data.AiModel.current.collectAsState()
-    Column(
-        Modifier.fillMaxWidth().bottomLine(t.line).padding(vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Column {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).bottomLine(t.line).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.weight(1f)) {
             Text("Model", style = Type.body, color = t.fg)
             Text(model.what, style = Type.sm, color = t.faint)
         }
         Segmented(app.pervestiga.data.AiModel.Choice.entries.map { it to it.label }, model, { app.pervestiga.data.AiModel.set(context, it) })
     }
-}
-
-/**
- * Settings → AI → OpenRouter (the web's components/account/openrouter-key.tsx): one-click OAuth PKCE
- * in the system browser so users can run GLM 5.3 for free (0 Pervestiga credits) and automatically
- * fall back to it whenever credits run out or Claude is temporarily unavailable.
- */
-@Composable
-private fun OpenRouterBlock() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val uri = LocalUriHandler.current
-    val version by Connections.version.collectAsState()
-    val message by Connections.message.collectAsState()
-    var status by remember { mutableStateOf<OpenRouterStatus?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(version) {
-        status = runCatching { WebApi.openRouterStatus() }.getOrNull()
-    }
-    LaunchedEffect(message) {
-        val m = message
-        if (m != null && m.provider == Connections.Provider.OpenRouter) {
-            note = m.text
-            Connections.consumeMessage(Connections.Provider.OpenRouter)
-        }
-    }
-
-    fun act(block: suspend () -> Unit) {
-        busy = true
-        scope.launch {
-            try { block() } catch (e: Exception) { note = Accounts.message(e, "load") } finally { busy = false }
-        }
-    }
-
-    val connected = status?.connected == true
-    val manageUrl = status?.manageUrl
-    ConnectionRow(
-        name = "OpenRouter (GLM 5.3 Free)",
-        status = if (connected) "Connected" else "Not connected",
-        description = "Optional free backup and model choice (GLM 5.3). Uses zero Pervestiga credits and kicks in automatically if your credits run out or Claude is down.",
-        action = {
-            if (connected) TextBtn("Disconnect", { act { Connections.disconnect(Connections.Provider.OpenRouter); note = "OpenRouter disconnected." } }, enabled = !busy)
-            else FilledBtn("Connect", { act { Connections.start(context, Connections.Provider.OpenRouter) } }, enabled = !busy, small = true)
-        },
-        details = {
-            Steps(
-                "OpenRouter opens in your browser. Sign in (free account, no credit card needed for free models).",
-                "Tap Authorize. OpenRouter creates a dedicated key you can revoke any time.",
-                "You come back here connected. Pick GLM 5.3 any time, or keep Sonnet/Haiku with automatic free fallback.",
-            )
-            Text("Free requests use GLM 5.3 first (with Nemotron 3.5 Super VL and OpenRouter’s free router as automatic backup if busy).", style = Type.sm, color = t.muted)
-            if (connected && !manageUrl.isNullOrBlank()) {
-                TextBtn("Manage key on OpenRouter", { runCatching { uri.openUri(manageUrl) } }, underline = true)
-            }
-        },
-    )
-    note?.let { Text(it, Modifier.padding(top = 8.dp, bottom = 12.dp), style = Type.sm, color = t.fg) }
 }
 
 /**

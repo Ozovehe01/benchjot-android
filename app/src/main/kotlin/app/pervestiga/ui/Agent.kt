@@ -215,8 +215,6 @@ fun AgentBar(session: AgentSession, onOpen: () -> Unit) {
 @Composable
 fun AgentItemView(item: AgentItem, session: AgentSession) {
     val s = item.state
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val actions = s.steps.flatMap { it.actions }
     val said = s.steps.map { it.message.trim() }.filter { it.isNotEmpty() }
@@ -275,17 +273,7 @@ fun AgentItemView(item: AgentItem, session: AgentSession) {
                 when (s) {
                     is AgentState.Failed -> Notice(
                         s.message,
-                        actions = buildList {
-                            if (item.offer == "openrouter") add(NoticeAction("Connect OpenRouter") {
-                                // Once connected, the request goes again by itself (as on the web).
-                                scope.launch {
-                                    app.pervestiga.data.Connections.start(context, app.pervestiga.data.Connections.Provider.OpenRouter) {
-                                        if (!session.working) session.start(item.request, item.voice, session.language)
-                                    }
-                                }
-                            })
-                            if (!session.working) add(NoticeAction("Try again") { session.start(item.request, item.voice, session.language) })
-                        },
+                        actions = if (!session.working) listOf(NoticeAction("Try again") { session.start(item.request, item.voice, session.language) }) else emptyList(),
                     )
                     is AgentState.Stopped -> Muted("Stopped.")
                     else -> {}

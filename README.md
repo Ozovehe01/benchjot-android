@@ -20,7 +20,7 @@ A note holds what you planned, your code, what it printed and drew, and whether 
 - Export a whole note as a Jupyter notebook, a web page or Markdown.
 - Experiment tracking: a cell that ends with `log(accuracy=acc, lr=lr)` adds its run to the note's Runs table and chart.
 - The Data library (same as the web's): search Hugging Face, Zenodo, OpenML, Harvard Dataverse and figshare, or add a file by its address. A cell opens a library file by name, on the phone and on the server, and `save_data("file.h5")` keeps a file a cell downloaded or made.
-- Hugging Face can be connected (Data → Sources) for gated and private models and datasets, and OpenRouter can optionally be connected in one tap (Settings → AI) for free **GLM 5.3** and automatic AI backup; both open in your system browser to sign in (no WebView).
+- Hugging Face can be connected (Data → Sources) for gated and private models and datasets; it opens in your browser to sign in.
 - Models (same as the web's): the models your server runs keep in your lab, a Hugging Face search to get one there, Try it with a prompt, the code that loads one, a private download link, and push to your Hugging Face. A server cell that trains shows its loss curve, progress and GPU use as it runs.
 - Figures gathers every figure from your notes, and a note's Contents lists its headings and cells to jump to.
 - Fix suggests a corrected program after a failed run, as a diff you accept or reject.
@@ -31,7 +31,7 @@ A note holds what you planned, your code, what it printed and drew, and whether 
 - The Research Map shows how notes, sub-notes, links and attempts connect.
 - Notes, Figures, Data, Models and Map are tabs along the bottom; Settings is your initial at the top right.
 
-Fix and the Assistant run on Claude (Sonnet by default, or Haiku) included, with no key of your own: 100 AI requests a day and 1,000 credits (US$10 of Claude usage) a month per person. You can also connect your free OpenRouter account in **Settings → AI** to select **GLM 5.3** (zero Pervestiga credits) or keep Sonnet/Haiku with automatic free failover whenever your credits run out or Claude is down.
+Fix and the Assistant run on Claude (Sonnet by default, or Haiku, chosen under the chat box or in Settings), included, with no key of your own: 100 AI requests a day and 1,000 credits (US$10 of Claude usage) a month per person.
 
 ## How it's built
 
@@ -64,7 +64,7 @@ On every push to main, CI runs the tests, builds both APKs, checks them on emula
 
 Built with AI coding assistance from Claude Code, Anthropic's coding agent. The author designed the product, directed the work, reviewed it, and tested it.
 
-In the app: Claude (Anthropic) by default and optional GLM 5.3 Free via OpenRouter, through the web's API, for Fix and the Assistant, and the phone's own speech recognition for dictation.
+In the app: Claude (Anthropic), through the web's API, for Fix and the Assistant, and the phone's own speech recognition for dictation.
 
 Fonts: Newsreader, Inter and JetBrains Mono, under the SIL Open Font License. Libraries are listed in `gradle/libs.versions.toml`: Jetpack Compose, Kotlin coroutines and serialization, supabase-kt, Ktor, Chaquopy, AndroidX Credentials, JLaTeXMath, AndroidSVG and multiplatform-markdown-renderer. Built into the APK from source: CPython, Ruff, OpenBLAS, numpy, pandas, matplotlib, scipy, scikit-learn and Pillow; Plotly, Bokeh, seaborn and Altair come from PyPI. The map layout is a port of d3-force. Each is under its own license.
 
@@ -72,7 +72,7 @@ Fonts: Newsreader, Inter and JetBrains Mono, under the SIL Open Font License. Li
 
 - Not on the Play Store; you install the APK yourself.
 - The download is large because Python and its science packages are built in, so everything works offline.
-- Claude AI is limited per account to 100 requests a day (each Assistant step, Fix or look at a figure is one) and 1,000 credits a month (a credit is one US cent of what Claude charged). Requests routed to GLM 5.3 via your connected OpenRouter account use 0 Pervestiga credits and follow your OpenRouter account's free-tier limits.
+- AI is limited per account to 100 requests a day (each Assistant step, Fix or look at a figure is one) and 1,000 credits a month (a credit is one US cent of what Claude charged).
 
 ## License
 
