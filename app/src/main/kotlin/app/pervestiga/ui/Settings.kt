@@ -301,7 +301,7 @@ private fun OpenRouterBlock() {
                 "Tap Authorize. OpenRouter creates a dedicated key you can revoke any time.",
                 "You come back here connected. Pick GLM 5.3 any time, or keep Sonnet/Haiku with automatic free fallback.",
             )
-            Text("Free requests use GLM 5.3 first (with Nemotron 3 Ultra / Super VL and OpenRouter’s free router as automatic backup if busy).", style = Type.sm, color = t.muted)
+            Text("Free requests use GLM 5.3 first (with Nemotron 3 Ultra and OpenRouter’s free router as automatic backup if busy).", style = Type.sm, color = t.muted)
             if (connected && !manageUrl.isNullOrBlank()) {
                 TextBtn("Manage key on OpenRouter", { runCatching { uri.openUri(manageUrl) } }, underline = true)
             }
